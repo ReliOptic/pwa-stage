@@ -27,6 +27,8 @@ status, references) before changing anything.
 - Serve test pages from `127.0.0.1`. Product starts on Home with a blank browser tab; fixtures live under `tests/electron`.
 - Software rendering (SwiftShader): judge geometry, blur and brightness, not frame rate.
 
+- One-command device screenshot for agents (local or cloud): `npm run shot --silent -- --url <URL> --out <file.png>` prints one JSON line. See `docs/AGENT-CLI.md`.
+
 ## Invariants (do not break)
 - Security: do not weaken `src/services/security.ts`, the trusted-sender / payload validation in
   `src/index.ts`, `src/preload.ts`, or the CSP in `vite.config.ts`. Guests stay sandboxed, preload-free.
