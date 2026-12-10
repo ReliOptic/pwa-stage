@@ -1,0 +1,74 @@
+name: iPhone check
+run-name: iPhone check · ${{ inputs.url }}
+# On demand, for an agent or a person with no Node or Electron of their own: give a URL, get every simulated iPhone
+# screen class back as PNGs plus a PASS/FAIL summary. Start it with:
+#   gh workflow run iphone-check.yml --repo ReliOptic/pwa-stage -f url=https://example.com
+#   gh run watch --repo ReliOptic/pwa-stage <run-id> && gh run download <run-id> --repo ReliOptic/pwa-stage -n iphone-check
+# This repository is public: the run log and the artifact are readable by anyone. Only check pages that may be public;
+# the runner has no sign-in, so it sees what a stranger sees.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Public http(s) page to check. Its screenshots and this run are PUBLIC.'
+        type: string
+        required: true
+      device:
+        description: 'all (one phone per screen class), or device ids, comma separated'
+        type: string
+        default: all
+      appearance:
+        description: Look to check
+        type: choice
+        default: both
+        options: [both, light, dark]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Validate the inputs
+        env:
+          URL: ${{ inputs.url }}
+          DEVICE: ${{ inputs.device }}
+        run: |
+          [[ "$URL" =~ ^https?://[^[:space:]]+$ ]] || { echo "::error::url must be one http(s) address"; exit 2; }
+          [[ "$DEVICE" =~ ^[a-z0-9,-]+$ ]] || { echo "::error::device must be all or comma-separated device ids"; exit 2; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install fonts for Korean, Japanese and Chinese pages
+        run: sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Check on every iPhone class
+        env:
+          URL: ${{ inputs.url }}
+          DEVICE: ${{ inputs.device }}
+          APPEARANCE: ${{ inputs.appearance }}
+        run: |
+          set +e
+          args=("$URL" --device "$DEVICE")
+          [ "$APPEARANCE" = both ] || args+=(--appearance "$APPEARANCE")
+          scripts/iphone-check.sh "${args[@]}" 2>&1 | tee check.log
+          code=${PIPESTATUS[0]}
+          {
+            echo "### iPhone check · $URL"
+            echo '```'
+            grep -E '^(PASS|FAIL|warn |IPHONE-CHECK:)' check.log || tail -n 20 check.log
+            echo '```'
+            echo "Screens are in the artifact **iphone-check** (kept 2 days). This summary and the artifact are public."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-check
+          path: |
+            .shots/iphone-check
+            check.log
+          retention-days: 2

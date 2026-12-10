@@ -10,7 +10,7 @@ status, references) before changing anything.
 - `npm run typecheck` · `npm test` (vitest) · `npm run build` — all must pass before handing work back.
 
 ## Verifying someone's PWA (agents)
-- From any project, one command does all of the below (every class, light and dark, PASS/FAIL last line, a selftest): `scripts/iphone-check.sh <url>`. See `docs/AGENT-USE.md`.
+- From any project, one command does all of the below (every class, light and dark, PASS/FAIL last line, a selftest): `scripts/iphone-check.sh <url>`. See `docs/AGENT-USE.md`; with no Node or Electron, the `iphone-check.yml` workflow runs it on GitHub (public pages only).
 - Check a build yourself and hand the owner evidence, not a request to look on a phone:
   `npm run pwa:check --silent -- <url> --device all` (add `--appearance dark`), then open the printed `screens/*.png`
   and read the `fail` and `warn` lines. Exit 1 means a check failed. Report which screen classes you saw, as "simulated iPhone classes".

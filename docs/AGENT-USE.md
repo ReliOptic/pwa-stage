@@ -18,6 +18,21 @@ Put this where the agent reads its instructions (`AGENTS.md`, `CLAUDE.md`, an An
 
 > To check anything the owner sees on an iPhone, run `<pwa-stage>/scripts/iphone-check.sh <url>`, open the PNGs it lists, and report with them. If it cannot run, run it with `--selftest`.
 
+## No Node or Electron on your machine: ask GitHub to run it
+
+`.github/workflows/iphone-check.yml` runs the same check on a GitHub runner and returns the screens:
+
+```sh
+gh workflow run iphone-check.yml --repo ReliOptic/pwa-stage -f url=https://example.com [-f device=all] [-f appearance=both|light|dark]
+gh run list --workflow iphone-check.yml --repo ReliOptic/pwa-stage --limit 1       # the run id
+gh run watch <run-id> --repo ReliOptic/pwa-stage
+gh run download <run-id> --repo ReliOptic/pwa-stage -n iphone-check               # the PNGs and check.log
+```
+
+- **This repository is public.** The run, its log and the artifact (kept 2 days) are readable by anyone. Use it only for pages that may be public. The runner has no sign-in: a page behind a login shows its login screen, and `localhost` is not reachable.
+- Starting a workflow needs write access to this repository. Give an agent a fine-grained token limited to this repository with only the Actions permission, never a general token.
+- The run summary shows the PASS/FAIL lines; the job fails when `iphone-check.sh` fails, like the local command.
+
 ## A fresh Linux machine or cloud environment
 
 Setup script (a cloud "Setup script" field, or once by hand). Electron needs these libraries; CJK fonts keep Korean, Japanese and Chinese text from rendering as boxes. The checkout is built once; the script then needs no display (pwa:check selects a headless one).
