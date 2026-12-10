@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
  * The repository is public: this holds what must stay true of a workflow anyone's input reaches and whose output
  * anyone can read.
  */
-const text = readFileSync(join(__dirname, '../../.github/workflows/iphone-check.yml'), 'utf8');
+// A Windows checkout has CRLF line endings; the patterns below are written for LF.
+const text = readFileSync(join(__dirname, '../../.github/workflows/iphone-check.yml'), 'utf8').replace(/\r\n/g, '\n');
 const runBlocks = [...text.matchAll(/^\s+run: \|\n((?:\s{10,}.*\n?)+)/gm)].map((m) => m[1]);
 const body = text.replace(/^#.*$/gm, '');
 
