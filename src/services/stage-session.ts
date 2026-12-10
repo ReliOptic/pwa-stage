@@ -13,9 +13,11 @@ import { deadline, JourneyInteraction, limitJourneySession } from './journey-pag
 import { installNavigationGuards, isGuestOfShell, isTrustedShellSender } from './security';
 import { startGuestMirror, stopGuestMirror, clampMirrorFps } from './guest-mirror';
 import { projectGuestPoint } from '../utils/guest-point.util';
-import { computeViewportMetrics } from '../utils/viewport-math.util';
+import { computeViewportMetrics, resolvePageSafeArea } from '../utils/viewport-math.util';
+import { layoutChecks, layoutProbeExpression, type LayoutReading } from './layout-probe';
+import type { PwaCheck } from '../types/pwa.types';
 
-export type StageFrame=(action:string,title:string,url:string,image:string)=>void;
+export type StageFrame=(action:string,title:string,url:string,image:string,still?:Buffer)=>void;
 
 export class StageSession {
   private readonly win:BrowserWindow;
@@ -30,6 +32,8 @@ export class StageSession {
   private readonly guestSession;
   private readonly shellSession;
   private inspection?:PageInspectionReport;
+  private readonly consoleErrors:string[]=[];
+  private readonly failedRequests:string[]=[];
 
   constructor(private readonly address:string, private readonly preset:DevicePreset, browser:BrowserShellMode,
     initial:SimulatorState, private readonly env:SimulatorEnvConfig, private readonly signal:AbortSignal) {
@@ -43,10 +47,13 @@ export class StageSession {
       if(r.resourceType==='mainFrame' && /^https?:/.test(r.url)) {
         this.httpStatus=r.statusCode;
         if(r.statusCode>=400) this.failure='The page returned HTTP '+r.statusCode+'.';
+      } else if(r.statusCode>=400 && /^https?:/.test(r.url) && this.failedRequests.length<5) {
+        const note='HTTP '+r.statusCode+' '+r.url.slice(0,120);
+        if(!this.failedRequests.includes(note)) this.failedRequests.push(note);
       }
     });
     this.state={...initial,currentUrl:address,secondaryUrl:address,selectedDeviceId:preset.id,shellMode:browser,
-      hudCollapsed:true,scale:.72,alwaysOnTop:false,duoDisplayMode:DuoDisplayMode.SINGLE_SPAN};
+      hudCollapsed:true,scale:1,alwaysOnTop:false,duoDisplayMode:DuoDisplayMode.SINGLE_SPAN};
     const size=computeViewportMetrics(preset,this.state.orientation,this.state.scale,true,true);
     this.win=new BrowserWindow({title:'PWA Stage · Installation check',width:size.scaledOuterWidth,height:size.scaledOuterHeight,
       useContentSize:true,show:false,paintWhenInitiallyHidden:true,skipTaskbar:true,frame:false,backgroundColor:'#eceee9',autoHideMenuBar:true,
@@ -67,6 +74,10 @@ export class StageSession {
         if(event.isMainFrame && !event.isSameDocument)navigation=event.url;
       });
       guest.on('dom-ready',()=>{this.readyNavigation=navigation;this.readyDocuments++;});
+      guest.on('console-message',event=>{
+        const text=event.message.replace(/\s+/g,' ').slice(0,160);
+        if(event.level==='error' && this.consoleErrors.length<5 && !this.consoleErrors.includes(text)) this.consoleErrors.push(text);
+      });
       guest.setWindowOpenHandler(()=>({action:'deny'}));
       guest.on('did-fail-load',(_e,code,description,_url,main)=>{
         if(main && code!==-3) this.failure='The page could not load ('+description+').';
@@ -138,7 +149,7 @@ export class StageSession {
     await this.until(()=>this.ui('Boolean('+expression+' && !'+expression+'.disabled)'),selector);
     await this.ui(expression+'.click()');
   }
-  private async record(frame:StageFrame,action:string,title:string) {
+  private async record(frame:StageFrame,action:string,title:string,still=false) {
     // Hidden windows only composite on request. Keep drawing through the
     // sheet transition so the saved image matches the completed shell step.
     for(let i=0;i<4;i++){
@@ -149,7 +160,8 @@ export class StageSession {
       const image=await this.win.webContents.capturePage().catch(()=>null);
       return image && !image.isEmpty()?image:null;
     },'a painted simulator frame');
-    frame(action,title,this.guest?.getURL() || this.address,'data:image/jpeg;base64,'+snap.resize({width:Math.min(560,snap.getSize().width)}).toJPEG(76).toString('base64'));
+    frame(action,title,this.guest?.getURL() || this.address,'data:image/jpeg;base64,'+snap.resize({width:Math.min(560,snap.getSize().width)}).toJPEG(76).toString('base64'),
+      still?snap.toPNG():undefined);
   }
   async install(frame:StageFrame) {
     const win=this.win, browser=this.state.shellMode;
@@ -187,9 +199,22 @@ export class StageSession {
       }),5000);
       return result.result?.value===true;
     },'the installed app to reopen in standalone mode',60000);
-    await this.record(frame,'Reopen from Home Screen',name);
+    const checks=[...page.checks,...await this.layout()];
+    await this.record(frame,'Reopen from Home Screen',name,true);
     const actual=new URL(this.guest!.getURL());
-    return {name,path:actual.pathname,manifest:!!page.inspection.manifest, manifestError:page.inspection.manifestError || undefined, checks:page.checks};
+    return {name,path:actual.pathname,manifest:!!page.inspection.manifest, manifestError:page.inspection.manifestError || undefined, checks};
+  }
+  /** Read-only measurements of the installed app on this device, after the page has had time to settle. */
+  private async layout():Promise<PwaCheck[]> {
+    await delay(1500,undefined,{signal:this.signal});
+    const area=resolvePageSafeArea(this.preset,this.state.orientation,BrowserShellMode.PWA_STANDALONE,this.state.pwaStatusBarStyle);
+    const insets={top:area.top,bottom:area.bottom};
+    const result=await deadline(this.guest!.debugger.sendCommand('Runtime.evaluate',{
+      expression:layoutProbeExpression(insets),returnByValue:true
+    }),8000);
+    const reading=result.result?.value as LayoutReading|undefined;
+    if(!reading) return [];
+    return layoutChecks(reading,{consoleErrors:this.consoleErrors,failedRequests:this.failedRequests},insets);
   }
   interaction(){
     if(!this.guest)throw Error('The installed app is not open.');

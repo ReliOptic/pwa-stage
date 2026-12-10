@@ -52,6 +52,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node_modules/.bin/electron.cmd tests/electron/stage-checks.cjs
         timeout-minutes: 6
+      - name: Fetch WebKit for the cross-check
+        if: runner.os == 'Linux'
+        run: npx playwright-core install --with-deps webkit
+      - name: Check a page in Playwright WebKit
+        if: runner.os == 'Linux'
+        run: node tests/webkit-check.cjs
       - name: Real Electron regression flows
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 2560x1800x24" npm run test:electron

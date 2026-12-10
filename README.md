@@ -40,7 +40,40 @@ You can also run it from your PWA repository with Stage checked out alongside it
 npm --prefix ../pwa-stage run pwa:check -- :5173 --browser safari --language ko-KR --timezone Asia/Seoul --out ./artifacts
 ```
 
-Each invocation prints paths to `report.html` and `report.json` in a unique run directory. The HTML includes the actual device captures and individual findings. CI or a coding agent can read the `passed` flag, the launch path and the failed checks in the JSON. Exit code **0** means every chosen browser read a manifest, reopened the app in standalone mode, and reported no failing PWA checks. A missing manifest, blocked launch or failing check returns **1** and saves the evidence. Input or runner errors return **2**. Warnings are advisory. Run `npm run pwa:check -- --help` for device, browser and region options.
+Each invocation prints one PASS or FAIL line per browser, any warnings under it (such as a missing service worker), and paths to `report.html` and `report.json` in a unique run directory. Chromium and Stage log lines are hidden unless the run errors; add `--verbose` to see them. A runner that is root, as in most cloud containers, starts Chromium without its sandbox and says so. The HTML includes the actual device captures and individual findings. CI or a coding agent can read the `passed` flag, the launch path and the failed checks in the JSON. Exit code **0** means every chosen browser read a manifest, reopened the app in standalone mode, and reported no failing PWA checks. A missing manifest, blocked launch or failing check returns **1** and saves the evidence. Input or runner errors return **2**. Warnings are advisory. Run `npm run pwa:check -- --help` for device, browser and region options.
+
+### Check every iPhone class in one run
+
+Sessions and CI can verify a deployed or local build on every iPhone screen class without asking anyone to hold a phone.
+
+```sh
+npm run pwa:check --silent -- https://staging.example.com --device all --appearance dark
+```
+
+`--device all` runs one phone for each distinct screen class (viewport, safe areas, chassis, pixel ratio) in Safari. That is 11 phones in about two minutes. Foldables are named explicitly. `--device iphone-se-3,iphone-17-pro` runs a list. `--appearance dark` emulates dark mode.
+
+Each visit installs the page, reopens it from Home in standalone mode and saves that screen as `screens/<device>-<browser>.png` beside `report.json`. The command prints the paths: open them. Beyond the installability checks, each reopened app is measured without changing the page:
+
+| Check | Level | Meaning |
+| --- | --- | --- |
+| Page scrolls sideways | fail | Content is wider than the device's viewport; lists the widest elements. |
+| Fixed controls under the system UI | warn | A fixed or sticky control sits inside the device's top or bottom safe area. |
+| Console errors | warn | Up to five `console.error` messages, including Content Security Policy violations. |
+| Failed requests | warn | Up to five sub-resources that answered HTTP 400 or above. |
+
+This is Chromium emulating iPhone viewports, safe areas, user agent and standalone mode. It is not WebKit: it replaces switching phones to look for layout problems, and it does not prove that Safari paints every pixel the same.
+
+### A second opinion from WebKit
+
+`pwa:check` drives Chromium. For another engine, open the same page in Playwright's WebKit with each phone's size, pixel ratio, Safari user agent and appearance:
+
+```sh
+npm run pwa:webkit --silent -- https://staging.example.com --device all --appearance dark
+```
+
+It prints the same PASS, FAIL and `warn` lines (sideways scroll fails the run) and saves `screens/<device>-webkit.png` beside `report.json`. The first run fetches WebKit, and the system libraries it needs when it runs as root on Linux.
+
+WebKit on Linux cannot add to the Home Screen or run standalone, and has no safe-area insets. It is also not the iOS build of Safari. So it complements `pwa:check`. It does not replace it, and a pass in both is still not Safari on a phone. For the final look on real iOS, use **Open URL in Xcode iOS Simulator** on a Mac (or `scripts/xcode-safari.cjs`) before a large release.
 
 ## Test a local or multilingual PWA
 
