@@ -56,7 +56,7 @@ describe('viewport-math.util & logger.util', () => {
     expect(portrait.logicalWidth).toBe(402);
     expect(portrait.logicalHeight).toBe(874);
     expect(portrait.physicalWidth).toBe(1206);
-    expect(portrait.outerFrameWidth).toBe(430);
+    expect(portrait.outerFrameWidth).toBe(432); // 402 + 2 x 15pt: Apple's phone11 artwork inset
     expect(portrait.isDualUnfolded).toBe(false);
 
     const squircle = buildAppleSquirclePath(402, 874, portrait.cornerRadii);

@@ -1,0 +1,97 @@
+{
+  "_source": "Numbers read from Xcode CoreSimulator device-type capabilities.plist (DeviceCornerRadius, DeviceSupportsDynamicIsland, screen size/scale). Values only; no Apple assets are copied.",
+  "_generatedBy": "scripts/snapshot-xcode-profiles.py",
+  "devices": {
+    "iPhone 18 Pro": {
+      "widthPt": 402.0,
+      "heightPt": 874.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone 18 Pro Max": {
+      "widthPt": 440.0,
+      "heightPt": 956.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone 17 Pro": {
+      "widthPt": 402.0,
+      "heightPt": 874.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone 17 Pro Max": {
+      "widthPt": 440.0,
+      "heightPt": 956.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone 17": {
+      "widthPt": 402.0,
+      "heightPt": 874.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone Air": {
+      "widthPt": 420.0,
+      "heightPt": 912.0,
+      "scale": 3,
+      "cornerRadius": 62,
+      "dynamicIsland": true
+    },
+    "iPhone 16 Plus": {
+      "widthPt": 430.0,
+      "heightPt": 932.0,
+      "scale": 3,
+      "cornerRadius": 55,
+      "dynamicIsland": true
+    },
+    "iPhone 16": {
+      "widthPt": 393.0,
+      "heightPt": 852.0,
+      "scale": 3,
+      "cornerRadius": 55,
+      "dynamicIsland": true
+    },
+    "iPhone 16e": {
+      "widthPt": 390.0,
+      "heightPt": 844.0,
+      "scale": 3,
+      "cornerRadius": 47.33,
+      "dynamicIsland": false
+    },
+    "iPhone 14 Plus": {
+      "widthPt": 428.0,
+      "heightPt": 926.0,
+      "scale": 3,
+      "cornerRadius": 53.33,
+      "dynamicIsland": false
+    },
+    "iPhone 11": {
+      "widthPt": 414.0,
+      "heightPt": 896.0,
+      "scale": 2,
+      "cornerRadius": 41.5,
+      "dynamicIsland": false
+    },
+    "iPhone SE (3rd generation)": {
+      "widthPt": 375.0,
+      "heightPt": 667.0,
+      "scale": 2,
+      "cornerRadius": 0,
+      "dynamicIsland": false
+    },
+    "iPhone Duo": {
+      "widthPt": 466.0,
+      "heightPt": 678.0,
+      "scale": 3,
+      "cornerRadius": 59,
+      "dynamicIsland": true
+    }
+  }
+}

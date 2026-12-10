@@ -6,7 +6,8 @@ import {
   hasDuoSystemRail,
   resolveSafeAreaInsets
 } from '../../utils/viewport-math.util';
-import { setKeyboardVisible, setSafariBarCollapsed, useSafariBarCollapsed } from '../sim-events';
+import { setKeyboardVisible, setSafariBarCollapsed, setTopEdge, useSafariBarCollapsed } from '../sim-events';
+import { parseTopEdgeSample, TOP_EDGE_MESSAGE_PREFIX } from '../../utils/top-edge-tint.util';
 import { FullscreenPane, setGuestFullscreen, useGuestFullscreen } from '../guest-fullscreen';
 import { readPageZoom, ZOOM_CHANGED } from '../browser-preferences';
 import { GuestMirrorPane } from './GuestMirrorPane';
@@ -169,6 +170,7 @@ function useWebviewEffects(
       else if (message === '__sim:safari-bar:expand') setSafariBarCollapsed(false);
       else if (message === '__sim:keyboard:show') setKeyboardVisible(true);
       else if (message === '__sim:keyboard:hide') setKeyboardVisible(false);
+      else if (message.startsWith(TOP_EDGE_MESSAGE_PREFIX)) setTopEdge(parseTopEdgeSample(message.slice(TOP_EDGE_MESSAGE_PREFIX.length)));
     };
     const enterFs = (): void => setGuestFullscreen(pane, el, true);
     const leaveFs = (): void => setGuestFullscreen(pane, el, false);

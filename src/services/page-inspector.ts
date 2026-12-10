@@ -1,7 +1,9 @@
 import { chooseTouchIcon } from '../utils/home-icon.util';
 import { limitAppName } from '../utils/app-name.util';
+import { evaluateIos273Checks } from '../utils/ios27-3-checks.util';
 import {
   HomeScreenIdentity,
+  PageColorScheme,
   PageInspection,
   PageViewport,
   TouchIcon,
@@ -57,6 +59,25 @@ export const PAGE_INSPECTION_EXPRESSION = `(async () => {
   } catch {}
   const bodyBg = document.body ? getComputedStyle(document.body).backgroundColor : null;
   const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
+  // Dark support for the iOS 27.3 Adaptive Dark Mode check: a prefers-color-scheme: dark rule in a readable stylesheet.
+  const mentionsDark = (mediaText) => {
+    const text = String(mediaText || '').toLowerCase();
+    return text.includes('prefers-color-scheme') && text.includes('dark');
+  };
+  let darkStyles = false;
+  try {
+    for (const sheet of document.styleSheets) {
+      if (mentionsDark(sheet.media && sheet.media.mediaText)) { darkStyles = true; break; }
+      try {
+        let seen = 0;
+        for (const rule of sheet.cssRules) {
+          if (++seen > 20000) break;
+          if (rule.media && mentionsDark(rule.media.mediaText)) { darkStyles = true; break; }
+        }
+      } catch {}
+      if (darkStyles) break;
+    }
+  } catch {}
   return {
     url: location.href,
     title: document.title,
@@ -69,6 +90,7 @@ export const PAGE_INSPECTION_EXPRESSION = `(async () => {
       timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone, documentLanguage:document.documentElement.lang,
       direction:getComputedStyle(document.documentElement).direction },
     viewportContent: meta('viewport'),
+    colorScheme: { meta: meta('color-scheme'), root: getComputedStyle(document.documentElement).colorScheme || null, darkStyles },
     themeColor: themeEl ? themeEl.getAttribute('content') : null,
     bodyBackground: bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' ? bodyBg : htmlBg,
     appleCapable: meta('apple-mobile-web-app-capable') || meta('mobile-web-app-capable'),
@@ -181,6 +203,12 @@ function readTouchIcons(raw: unknown): TouchIcon[] {
   });
 }
 
+function readColorScheme(raw: unknown): PageColorScheme | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  return { meta: str(r.meta, 64), root: str(r.root, 64), darkStyles: r.darkStyles === true };
+}
+
 export function sanitizePageInspection(raw: unknown): PageInspection | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -202,6 +230,7 @@ export function sanitizePageInspection(raw: unknown): PageInspection | null {
     viewport: readViewport(r.viewport),
     touchIcons: readTouchIcons(r.touchIcons),
     viewportContent: str(r.viewportContent, 300),
+    colorScheme: readColorScheme(r.colorScheme),
     themeColor: safeCssColor(r.themeColor),
     bodyBackground: safeCssColor(r.bodyBackground),
     appleCapable: str(r.appleCapable, 16),
@@ -381,5 +410,6 @@ export function evaluatePwaChecks(insp: PageInspection): PwaCheck[] {
   if (!insp.hasStartupImage) {
     add({ id: 'splash', level: 'info', title: 'No apple-touch-startup-image', detail: 'iOS shows a blank screen in background_color while the web app launches.' });
   }
+  checks.push(...evaluateIos273Checks(insp, vp));
   return checks;
 }

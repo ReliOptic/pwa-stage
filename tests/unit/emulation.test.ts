@@ -72,9 +72,9 @@ describe('emulation service', () => {
     } as const;
     const webApp = buildEmulationProfile({ ...base, shellMode: BrowserShellMode.PWA_STANDALONE });
     expect(webApp.standaloneInitScript).toContain('"keyboardInset":336');
-    // In Safari the bottom bar (72pt) is already outside the page.
+    // In Safari the bottom bar (34pt home area + 64pt compact bar = 98pt) is already outside the page.
     const safari = buildEmulationProfile({ ...base, shellMode: BrowserShellMode.IOS_SAFARI });
-    expect(safari.standaloneInitScript).toContain('"keyboardInset":264');
+    expect(safari.standaloneInitScript).toContain('"keyboardInset":238');
   });
 
   it('exposes no top/bottom inset to pages inside Safari, whose bars cover them', () => {

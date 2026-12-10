@@ -19,6 +19,15 @@ const NARROW_TOOLBAR_HEIGHT = 88;
 const COLLAPSED_HUD_RESERVE_HEIGHT = 36;
 const DUO_BOTTOM_MINIBAR_RESERVE_HEIGHT = 44;
 const FLOATING_WINDOW_PADDING = 16;
+const PORTRAIT_HOME_INDICATOR = 34;
+/**
+ * Safari 26 "Compact" tab layout, bars expanded, portrait: on a 393×852 phone the layout
+ * viewport (innerHeight = 100dvh) is 695pt — WebKit bug 306465, comment 5 (a device
+ * measurement, not an Apple figure). With the 59pt status bar and the 34pt home-indicator
+ * area that leaves 64pt for the bar itself. Measured on one device class only; other
+ * classes reuse the same bar height. Landscape keeps the earlier estimate (unmeasured).
+ */
+const SAFARI_COMPACT_BAR_PORTRAIT = 64;
 
 export function clampSimulatorScale(scale: number): number {
   if (!Number.isFinite(scale)) {
@@ -183,7 +192,10 @@ export function computeShellChromeHeights(
   // 20pt on Touch ID phones, 47–62pt under a notch / Dynamic Island.
   return {
     topBarHeight: safeArea.top,
-    bottomBarHeight: Math.max(68, safeArea.bottom + 38)
+    bottomBarHeight: Math.max(
+      68,
+      safeArea.bottom + (safeArea.bottom >= PORTRAIT_HOME_INDICATOR ? SAFARI_COMPACT_BAR_PORTRAIT : 38)
+    )
   };
 }
 

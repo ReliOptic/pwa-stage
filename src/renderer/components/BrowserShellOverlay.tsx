@@ -30,8 +30,10 @@ import {
 import { DuoStatusRing } from './DuoStatusRing';
 import { prefersLightContent } from '../../utils/color.util';
 import { appMotionStyle, isHomeTool, useScreen } from './ScreenLayers';
-import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed } from '../sim-events';
+import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed, useTopEdge } from '../sim-events';
+import { contentUnderTopInset, softPocketVisible, topEdgeFill, withAlpha } from '../../utils/top-edge-tint.util';
 import { SoftwareKeyboard } from './SoftwareKeyboard';
+import { IslandActivity } from './IslandActivity';
 
 export interface BrowserShellOverlayProps {
   readonly preset: DevicePreset;
@@ -283,6 +285,8 @@ export interface BrowserShellBarOverlayProps {
   readonly tintColor?: string | null;
   /** Safari compact bar minimised while scrolling down. */
   readonly collapsed?: boolean;
+  /** No fixed container at the top edge: Safari 26 leaves its soft blur over the page instead of a tint. */
+  readonly softEdge?: boolean;
 }
 
 /**
@@ -342,10 +346,27 @@ export function BrowserShellBarOverlay(props: BrowserShellBarOverlayProps): Reac
     right: `${trailing}px`
   };
 
+  const topEdgeLayers = (
+    <>
+      <div
+        className={`ios-browser-top-backdrop ${chromeSurfaceClass}${isSafari ? (props.softEdge ? ' ios-top-edge-soft' : ' ios-top-edge-solid') : ''}`}
+        style={topStyle}
+        aria-hidden="true"
+      />
+      {isSafari && props.softEdge && (
+        <div
+          className="ios-top-edge-fade"
+          style={{ top: `${props.topBarHeight}px`, right: `${trailing}px`, '--edge-fill': withAlpha(props.tintColor ?? null, 0.9) } as React.CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
+
   if (isSafari && props.collapsed) {
     return (
       <>
-        <div className={`ios-browser-top-backdrop ${chromeSurfaceClass}`} style={topStyle} aria-hidden="true" />
+        {topEdgeLayers}
         <button
           type="button"
           className={`ios-safari-collapsed ${chromeSurfaceClass}`}
@@ -363,7 +384,7 @@ export function BrowserShellBarOverlay(props: BrowserShellBarOverlayProps): Reac
   if (isSafari) {
     return (
       <>
-        <div className={`ios-browser-top-backdrop ${chromeSurfaceClass}`} style={topStyle} aria-hidden="true" />
+        {topEdgeLayers}
         <div className={`ios-safari-bottom-dock ${chromeSurfaceClass}`} style={bottomStyle}>
           <button
             type="button"
@@ -503,13 +524,24 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
         ? '#000000'
         : props.tintColor ?? (props.state.darkMode ? '#000000' : '#ffffff')
       : null;
+  // Safari 26: the status-bar area shows the colour of a fixed container at the top edge, or
+  // else a soft blur of the page background (WebKit, see top-edge-tint.util).
+  const topEdge = useTopEdge();
+  const isSafariShell = !onHome && props.state.shellMode === BrowserShellMode.IOS_SAFARI;
+  const edgeFill = isSafariShell ? topEdgeFill(topEdge) : null;
+  const barTint = edgeFill ?? props.tintColor;
+  // The soft blur needs page content beneath the top inset and no fixed-container colour to replace it.
+  const standaloneTranslucent = !onHome && props.state.shellMode === BrowserShellMode.PWA_STANDALONE && sbStyle === 'black-translucent';
+  const safariPocket = isSafariShell && softPocketVisible(topEdge, contentUnderTopInset('safari', false, topEdge?.scrolled ?? false));
+  const standalonePocket = standaloneTranslucent && softPocketVisible(topEdge, contentUnderTopInset('standalone', true, topEdge?.scrolled ?? false));
+  const pocketFill = topEdge?.pageBg ?? (props.state.darkMode ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
   const statusBackdrop = onHome
     ? '#101527'
     : isPwa
     ? sbStyle === 'default'
       ? pwaBand
       : '#000000'
-    : props.tintColor ?? (props.state.darkMode ? '#0e0e12' : '#f6f6fa');
+    : barTint ?? (props.state.darkMode ? '#0e0e12' : '#f6f6fa');
   const insideTool = isHomeTool(screen.sheet.kind);
   const lightContent = insideTool ? screen.darkMode : prefersLightContent(statusBackdrop, props.state.darkMode);
   return (<>
@@ -520,6 +552,7 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
       }) } as React.CSSProperties}
     >
       <HardwareCutout island={lit.island} wideNotch={lit.id === DeviceModelId.IPHONE_11} cutoutType={props.cutoutType} orientation={props.orientation} />
+      {lit.island && (props.cutoutType === HardwareCutoutType.DYNAMIC_ISLAND || props.cutoutType === HardwareCutoutType.COMPACT_ISLAND) && <IslandActivity island={lit.island} screenWidth={lit.width} orientation={props.orientation} />}
       {(!fullscreen || onHome) && <>
       {pwaBand && (
         <div
@@ -527,6 +560,14 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
           aria-hidden="true"
           style={{ height: `${chrome.topBarHeight}px`, right: `${trailing}px`, background: pwaBand }}
         />
+      )}
+      {standalonePocket && (
+        <>
+          <div className="ios-standalone-pocket" aria-hidden="true"
+            style={{ height: `${safeArea.top}px`, right: `${trailing}px`, background: withAlpha(pocketFill, 0.9) }} />
+          <div className="ios-top-edge-fade" aria-hidden="true"
+            style={{ top: `${safeArea.top}px`, right: `${trailing}px`, '--edge-fill': withAlpha(pocketFill, 0.9) } as React.CSSProperties} />
+        </>
       )}
       <IosStatusBar
         preset={{ ...lit, cutoutType: props.cutoutType }}
@@ -544,8 +585,9 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
           topBarHeight={chrome.topBarHeight}
           bottomBarHeight={chrome.bottomBarHeight}
           trailingInset={trailing}
-          tintColor={props.tintColor}
+          tintColor={barTint}
           collapsed={safariCollapsed}
+          softEdge={safariPocket}
         />
       </div>
       <SoftwareKeyboard

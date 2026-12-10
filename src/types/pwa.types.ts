@@ -14,6 +14,16 @@ export interface PageViewport {
   readonly scale: number;
 }
 
+/** How the page declares light/dark support (read for the iOS 27.3 Adaptive Dark Mode check). */
+export interface PageColorScheme {
+  /** `<meta name="color-scheme">` content, if any. */
+  readonly meta: string | null;
+  /** Computed `color-scheme` of `<html>`: "normal", "light dark", "only light", ... */
+  readonly root: string | null;
+  /** A `prefers-color-scheme: dark` media rule exists in a stylesheet the page lets us read. */
+  readonly darkStyles: boolean;
+}
+
 /** Raw facts read from the page under test (see services/page-inspector.ts). */
 export interface PageInspection {
   readonly url: string;
@@ -29,6 +39,8 @@ export interface PageInspection {
   } | null;
   readonly touchIcons: readonly TouchIcon[];
   readonly viewportContent: string | null;
+  /** Absent when read by an older inspection script. */
+  readonly colorScheme?: PageColorScheme | null;
   readonly themeColor: string | null;
   readonly bodyBackground: string | null;
   readonly appleCapable: string | null;

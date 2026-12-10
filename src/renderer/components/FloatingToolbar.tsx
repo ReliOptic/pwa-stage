@@ -43,7 +43,8 @@ import {
   SimulatorState
 } from '../../types/simulator.types';
 import { clampSimulatorScale } from '../../utils/viewport-math.util';
-import { requestDuoFoldToggle, useDuoFoldTarget } from '../sim-events';
+import { cycleIslandPresentation, requestDuoFoldToggle, useDuoFoldTarget, useIslandPresentation } from '../sim-events';
+import { HardwareCutoutType } from '../../types/device.types';
 
 export interface FloatingToolbarProps {
   readonly state: SimulatorState;
@@ -302,6 +303,10 @@ function HardwareRow(props: FloatingToolbarProps): React.ReactElement {
   const isDuoInner = activePreset.formFactor === DeviceFormFactor.FOLDABLE_DUAL;
   const nextOrientation =
     state.orientation === Orientation.PORTRAIT ? Orientation.LANDSCAPE : Orientation.PORTRAIT;
+  const islandPresentation = useIslandPresentation();
+  const hasIsland =
+    activePreset.cutoutType === HardwareCutoutType.DYNAMIC_ISLAND ||
+    activePreset.cutoutType === HardwareCutoutType.COMPACT_ISLAND;
 
   return (
     <div className="tb-row tb-actions">
@@ -318,6 +323,15 @@ function HardwareRow(props: FloatingToolbarProps): React.ReactElement {
         title={platformLabel("Appearance: prefers-color-scheme (⇧⌘A)")}
         onClick={(): void => onUpdateState({ darkMode: !state.darkMode })}
       />
+      {hasIsland && (
+        <ActionButton
+          icon={<Sparkles size={12} />}
+          label={`Island: ${islandPresentation}`}
+          active={islandPresentation !== 'idle'}
+          title="Dynamic Island sample Live Activity: idle → compact → expanded (click the island to toggle)"
+          onClick={cycleIslandPresentation}
+        />
+      )}
       <ActionButton
         icon={<ClipboardCheck size={12} />}
         label="PWA checks"
