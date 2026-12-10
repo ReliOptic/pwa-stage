@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IslandPresentation, nextIslandPresentation } from '../utils/island-activity.util';
 
 /** Safari compact bar collapse state, driven by scroll reports from the guest page. */
 export const SAFARI_BAR_EVENT = 'sim:safari-bar-collapsed';
@@ -32,6 +33,29 @@ export function useKeyboardVisible(): boolean {
     return (): void => window.removeEventListener(KEYBOARD_EVENT, on);
   }, []);
   return visible;
+}
+
+/** Dynamic Island presentation (a simulated Live Activity), driven by the toolbar or a tap. */
+export const ISLAND_EVENT = 'sim:island-presentation';
+let currentIslandPresentation: IslandPresentation = 'idle';
+
+export function setIslandPresentation(presentation: IslandPresentation): void {
+  currentIslandPresentation = presentation;
+  window.dispatchEvent(new CustomEvent<IslandPresentation>(ISLAND_EVENT, { detail: presentation }));
+}
+
+export function cycleIslandPresentation(): void {
+  setIslandPresentation(nextIslandPresentation(currentIslandPresentation));
+}
+
+export function useIslandPresentation(): IslandPresentation {
+  const [value, setValue] = useState<IslandPresentation>(() => currentIslandPresentation);
+  useEffect((): (() => void) => {
+    const on = (evt: Event): void => setValue((evt as CustomEvent<IslandPresentation>).detail);
+    window.addEventListener(ISLAND_EVENT, on);
+    return (): void => window.removeEventListener(ISLAND_EVENT, on);
+  }, []);
+  return value;
 }
 
 /**

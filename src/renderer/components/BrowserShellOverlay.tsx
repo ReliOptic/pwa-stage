@@ -32,6 +32,7 @@ import { prefersLightContent } from '../../utils/color.util';
 import { appMotionStyle, isHomeTool, useScreen } from './ScreenLayers';
 import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed } from '../sim-events';
 import { SoftwareKeyboard } from './SoftwareKeyboard';
+import { IslandActivity } from './IslandActivity';
 
 export interface BrowserShellOverlayProps {
   readonly preset: DevicePreset;
@@ -520,6 +521,7 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
       }) } as React.CSSProperties}
     >
       <HardwareCutout island={lit.island} wideNotch={lit.id === DeviceModelId.IPHONE_11} cutoutType={props.cutoutType} orientation={props.orientation} />
+      {lit.island && (props.cutoutType === HardwareCutoutType.DYNAMIC_ISLAND || props.cutoutType === HardwareCutoutType.COMPACT_ISLAND) && <IslandActivity island={lit.island} screenWidth={lit.width} orientation={props.orientation} />}
       {(!fullscreen || onHome) && <>
       {pwaBand && (
         <div
