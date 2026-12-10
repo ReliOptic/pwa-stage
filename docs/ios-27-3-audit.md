@@ -20,3 +20,39 @@ Status of the target: **Safari 27.3 is still beta** — Apple's [release notes](
 - Chromium is not WebKit: the simulator cannot show how Adaptive Dark Mode, Vertical Tabs or the `interactive-widget` modes render. Use the tray's **Open URL in Xcode iOS Simulator** for WebKit-exact checks.
 - Safari 27.1 added Device Posture and Viewport Segments APIs *behind a feature flag*; Chromium in Electron exposes its own versions. A page that feature-detects them may behave differently here than in Safari. Not changed.
 - Home Screen / launch / fold visuals remain the estimates listed in [ios-home-screen-spec.md](ios-home-screen-spec.md).
+
+## Fidelity audit (no physical phone needed)
+
+Ground truth used, in order of trust: Xcode device-type profiles on a Mac (numbers only, snapshot in
+`tests/fixtures/xcode-device-profiles.json`, regenerate with `scripts/snapshot-xcode-profiles.py`),
+WebKit source / bugs, Apple HIG. Every row below says which one backs it.
+
+### Fixed in this change
+| Item | Before | After | Source |
+|---|---|---|---|
+| iPhone 18 Pro / Pro Max screen corner radius | 56 / 58 | 62 / 62 | Xcode `DeviceCornerRadius` |
+| Safari bars-expanded layout height, 393×852 portrait | 721pt | 695pt (`innerHeight` = `100dvh`) | WebKit bug 306465, comment 5 (device measurement) |
+| Dynamic Island states | static pill | idle → compact → expanded, HIG sizes, tap/toolbar | HIG Live Activities > Specifications |
+
+Guarded by `tests/unit/xcode-device-profiles.test.ts` (12 presets vs Xcode) and `tests/electron/island.cjs`.
+
+### Verified but NOT implemented (each is its own task)
+- **`viewport-fit` in Safari.** WebKit: only `viewport-fit=cover` lets `env(safe-area-inset-left/right)` be non-zero;
+  `auto`/`contain`/missing give 0 and the layout viewport is inset instead. The simulator reports the raw landscape
+  insets to every Safari page. Needs the page's viewport meta fed back into emulation (`ViewportConfiguration.cpp`,
+  layout tests `fast/viewport/ios/viewport-fit-*`).
+- **`svh` vs `lvh`.** WebKit: svh = bars expanded, lvh = bars collapsed, dvh follows. The simulator resizes the guest,
+  so all three move together. Chromium offers no separate override.
+- **`interactive-widget`** (Safari 27.3). Only the default `resizes-visual` is emulated; `resizes-content` and
+  `overlays-content` are not. The PWA check reports this.
+- **Collapsed Safari bar height, landscape bar heights, Vertical Tabs geometry**: no primary source found.
+
+### Not verifiable without a device or Apple's closed UIKit
+Per-model status-bar geometry (time/indicator font size and offsets), per-model `safeAreaInsets` (47/59/62 top, 34/21
+bottom), and the Dynamic Island silhouette (Xcode ships it as an empty vector). Xcode profiles, WebKit and HIG contain
+no values for these. They stay as measured from Apple product images (`docs/dynamic-island.md`).
+
+### Known upstream bugs a developer may hit (not simulator defects)
+WebKit 300523 (viewport shifts up under the island after keyboard close; fixed in 26.1 per WebKit), 301108
+(`viewport-fit=cover` regression in iOS 26, reported on the Duo outer display), Apple forums 853762 (27.1→27.2 lost
+left/right safe area in a Cordova WKWebView, not reproducible in the simulator).
