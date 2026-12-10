@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "test": "vitest run",
     "pwa:check": "node scripts/check-pwa.cjs",
+    "iphone-check": "bash scripts/iphone-check.sh",
     "pwa:webkit": "node scripts/webkit-check.cjs",
     "fidelity:baseline": "npm run build && electron --enable-unsafe-swiftshader scripts/fidelity-baseline.cjs",
     "fidelity:check": "npm run build && electron --enable-unsafe-swiftshader scripts/fidelity-baseline.cjs --check",
