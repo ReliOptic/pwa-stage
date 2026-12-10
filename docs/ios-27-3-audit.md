@@ -33,6 +33,7 @@ WebKit source / bugs, Apple HIG. Every row below says which one backs it.
 | iPhone 18 Pro / Pro Max screen corner radius | 56 / 58 | 62 / 62 | Xcode `DeviceCornerRadius` |
 | Safari bars-expanded layout height, 393×852 portrait | 721pt | 695pt (`innerHeight` = `100dvh`) | WebKit bug 306465, comment 5 (device measurement) |
 | Dynamic Island states | static pill | idle → compact → expanded, HIG sizes, tap/toolbar | HIG Live Activities > Specifications |
+| Safari status-bar area ("blur line") | flat colour from `theme-color`/body | fixed-container tint, else page-background fill + soft fog over the page top | WebKit `fixedContainerEdges`, `PageColorSampler`, `WKWebView.mm` |
 
 Guarded by `tests/unit/xcode-device-profiles.test.ts` (12 presets vs Xcode) and `tests/electron/island.cjs`.
 
@@ -56,3 +57,14 @@ no values for these. They stay as measured from Apple product images (`docs/dyna
 WebKit 300523 (viewport shifts up under the island after keyboard close; fixed in 26.1 per WebKit), 301108
 (`viewport-fit=cover` regression in iOS 26, reported on the Duo outer display), Apple forums 853762 (27.1→27.2 lost
 left/right safe area in a Cordova WKWebView, not reproducible in the simulator).
+
+### Safari 26 status-bar area (what is verified, what is approximated)
+Verified in WebKit main: the tint comes from a `position: fixed`/`sticky` container found by hit-testing the top-centre
+point 4px down (≥ 90% of the viewport wide, > 10px tall, ≤ 1.05× viewport tall, visible); its `background-color` is used
+(alpha ≥ 0.75 opaque, else composited over html/body); conflicting colours or a `backdrop-filter` give no colour so the
+page background fills; with no container the system soft scroll pocket (blur) stays. `theme-color` is not read
+(Bug 301756), so the Safari shell no longer uses it; Home Screen apps and Chrome still do. Colour changes cross-fade in
+0.1s and are re-sampled after scroll/DOM/style changes.
+Approximated: blur radius, fog height (56pt) and fade — closed UIKit, no source. Not implemented: the pixel-strip
+sampler for containers without `background-color`, the "spans with adjacent content" rule, status-bar foreground
+choice beyond the existing luminance rule. Guarded by `tests/unit/top-edge-tint.test.ts` and `tests/electron/top-edge.cjs`.

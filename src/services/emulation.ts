@@ -8,6 +8,7 @@ import {
   EmulationTargetWebContents
 } from '../types/emulation.types';
 import { BrowserShellMode, EmulationFailureError, Result } from '../types/simulator.types';
+import { buildTopEdgeWatcher } from './top-edge-script';
 import { logStructured } from '../utils/logger.util';
 import {
   computeShellChromeHeights,
@@ -261,6 +262,12 @@ export function buildStandaloneInitScript(
         console.debug(collapsed ? '__sim:safari-bar:collapse' : '__sim:safari-bar:expand');
       }
     }, { passive: true });
+  }
+
+  // Safari 26 tints the status-bar area from a fixed container at the top edge, else it blurs.
+  if (cfg.shell === 'ios-safari' && !window.__simTopEdgeWatch) {
+    window.__simTopEdgeWatch = true;
+    try { ${buildTopEdgeWatcher()}; } catch {}
   }
 
   const run = () => { applyDom(); probeEnvOverride(); patchSheets(); };

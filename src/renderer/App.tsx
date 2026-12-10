@@ -285,11 +285,14 @@ function SimulatorWorkspace({ctrl}: {ctrl: SimulatorController}): React.ReactEle
   );
   useSimulatorShortcuts(state, ctrl.handleUpdateState, ctrl.triggerReload, shortcutActions);
 
-  // Safari tints the status-bar area from theme-color / the page background.
+  // Home Screen apps and Chrome use theme-color. Safari 26 does not read it for the status-bar
+  // area (WebKit has no such code; Bug 301756): it uses a fixed top container or the page background.
   const identity = screen.report?.identity;
   const tintColor =
     state.shellMode === BrowserShellMode.PWA_STANDALONE
       ? identity?.themeColor ?? null
+      : state.shellMode === BrowserShellMode.IOS_SAFARI
+      ? screen.report?.inspection.bodyBackground ?? null
       : identity?.themeColor ?? screen.report?.inspection.bodyBackground ?? null;
 
   return (

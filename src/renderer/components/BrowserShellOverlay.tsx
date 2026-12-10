@@ -30,7 +30,8 @@ import {
 import { DuoStatusRing } from './DuoStatusRing';
 import { prefersLightContent } from '../../utils/color.util';
 import { appMotionStyle, isHomeTool, useScreen } from './ScreenLayers';
-import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed } from '../sim-events';
+import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed, useTopEdge } from '../sim-events';
+import { topEdgeFill, withAlpha } from '../../utils/top-edge-tint.util';
 import { SoftwareKeyboard } from './SoftwareKeyboard';
 import { IslandActivity } from './IslandActivity';
 
@@ -284,6 +285,8 @@ export interface BrowserShellBarOverlayProps {
   readonly tintColor?: string | null;
   /** Safari compact bar minimised while scrolling down. */
   readonly collapsed?: boolean;
+  /** No fixed container at the top edge: Safari 26 leaves its soft blur over the page instead of a tint. */
+  readonly softEdge?: boolean;
 }
 
 /**
@@ -343,10 +346,27 @@ export function BrowserShellBarOverlay(props: BrowserShellBarOverlayProps): Reac
     right: `${trailing}px`
   };
 
+  const topEdgeLayers = (
+    <>
+      <div
+        className={`ios-browser-top-backdrop ${chromeSurfaceClass}${isSafari ? (props.softEdge ? ' ios-top-edge-soft' : ' ios-top-edge-solid') : ''}`}
+        style={topStyle}
+        aria-hidden="true"
+      />
+      {isSafari && props.softEdge && (
+        <div
+          className="ios-top-edge-fade"
+          style={{ top: `${props.topBarHeight}px`, right: `${trailing}px`, '--edge-fill': withAlpha(props.tintColor ?? null, 0.85) } as React.CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
+
   if (isSafari && props.collapsed) {
     return (
       <>
-        <div className={`ios-browser-top-backdrop ${chromeSurfaceClass}`} style={topStyle} aria-hidden="true" />
+        {topEdgeLayers}
         <button
           type="button"
           className={`ios-safari-collapsed ${chromeSurfaceClass}`}
@@ -364,7 +384,7 @@ export function BrowserShellBarOverlay(props: BrowserShellBarOverlayProps): Reac
   if (isSafari) {
     return (
       <>
-        <div className={`ios-browser-top-backdrop ${chromeSurfaceClass}`} style={topStyle} aria-hidden="true" />
+        {topEdgeLayers}
         <div className={`ios-safari-bottom-dock ${chromeSurfaceClass}`} style={bottomStyle}>
           <button
             type="button"
@@ -504,13 +524,19 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
         ? '#000000'
         : props.tintColor ?? (props.state.darkMode ? '#000000' : '#ffffff')
       : null;
+  // Safari 26: the status-bar area shows the colour of a fixed container at the top edge, or
+  // else a soft blur of the page background (WebKit, see top-edge-tint.util).
+  const topEdge = useTopEdge();
+  const isSafariShell = !onHome && props.state.shellMode === BrowserShellMode.IOS_SAFARI;
+  const edgeFill = isSafariShell ? topEdgeFill(topEdge) : null;
+  const barTint = edgeFill ?? props.tintColor;
   const statusBackdrop = onHome
     ? '#101527'
     : isPwa
     ? sbStyle === 'default'
       ? pwaBand
       : '#000000'
-    : props.tintColor ?? (props.state.darkMode ? '#0e0e12' : '#f6f6fa');
+    : barTint ?? (props.state.darkMode ? '#0e0e12' : '#f6f6fa');
   const insideTool = isHomeTool(screen.sheet.kind);
   const lightContent = insideTool ? screen.darkMode : prefersLightContent(statusBackdrop, props.state.darkMode);
   return (<>
@@ -546,8 +572,9 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
           topBarHeight={chrome.topBarHeight}
           bottomBarHeight={chrome.bottomBarHeight}
           trailingInset={trailing}
-          tintColor={props.tintColor}
+          tintColor={barTint}
           collapsed={safariCollapsed}
+          softEdge={isSafariShell && topEdge?.kind === 'blur'}
         />
       </div>
       <SoftwareKeyboard
