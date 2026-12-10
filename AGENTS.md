@@ -35,6 +35,10 @@ status, references) before changing anything.
 - Software rendering (SwiftShader): judge geometry, blur and brightness, not frame rate.
 
 ## Invariants (do not break)
+- Fidelity: `docs/FIDELITY.md` is the ledger of what the simulator claims about an iPhone, its evidence grade and its
+  Xcode cross-check. A change to any device value, safe area, viewport, status bar or frame updates the ledger row, the
+  guard and (if a delivered value changes) `docs/fidelity/baseline` in the same PR. `npm run fidelity:check` must pass.
+  The Dynamic Island is a hard stop: no shell, status bar style or code path may let a page lay out under it.
 - Security: do not weaken `src/services/security.ts`, the trusted-sender / payload validation in
   `src/index.ts`, `src/preload.ts`, or the CSP in `vite.config.ts`. Guests stay sandboxed, preload-free.
 - iPhone Duo Span: exactly one live `<webview>` guest across folding — no reloads, page state kept.

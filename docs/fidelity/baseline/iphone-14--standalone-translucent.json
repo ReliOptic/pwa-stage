@@ -1,0 +1,44 @@
+{
+ "schema": 1,
+ "statusBarStyleDeclared": "black-translucent",
+ "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.3 Mobile/15E148 Safari/604.1",
+ "standalone": true,
+ "displayModeStandalone": true,
+ "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+ "devicePixelRatio": 3,
+ "screen": {
+  "width": 390,
+  "height": 844
+ },
+ "inner": {
+  "width": 390,
+  "height": 844
+ },
+ "client": {
+  "width": 390,
+  "height": 844
+ },
+ "visualViewport": {
+  "width": 390,
+  "height": 844,
+  "scale": 1,
+  "offsetTop": 0
+ },
+ "env": {
+  "top": 47,
+  "right": 0,
+  "bottom": 34,
+  "left": 0
+ },
+ "units": {
+  "vh100": 844,
+  "svh100": 844,
+  "lvh100": 844,
+  "dvh100": 844,
+  "dvw100": 390
+ },
+ "prefersDark": true,
+ "orientation": "portrait",
+ "locale": "ko",
+ "timeZone": "Asia/Seoul"
+}

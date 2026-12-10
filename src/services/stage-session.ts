@@ -15,7 +15,7 @@ import { installNavigationGuards, isGuestOfShell, isTrustedShellSender } from '.
 import { startGuestMirror, stopGuestMirror, clampMirrorFps } from './guest-mirror';
 import { projectGuestPoint } from '../utils/guest-point.util';
 import { computeViewportMetrics, resolvePageSafeArea } from '../utils/viewport-math.util';
-import { layoutChecks, layoutProbeExpression, type LayoutReading } from './layout-probe';
+import { islandBox, layoutChecks, layoutProbeExpression, type LayoutReading } from './layout-probe';
 import type { PwaCheck } from '../types/pwa.types';
 
 export type StageFrame=(action:string,title:string,url:string,image:string,still?:Buffer)=>void;
@@ -206,12 +206,13 @@ export class StageSession {
     await delay(1500,undefined,{signal:this.signal});
     const area=resolvePageSafeArea(this.preset,this.state.orientation,BrowserShellMode.PWA_STANDALONE,this.state.pwaStatusBarStyle);
     const insets={top:area.top,bottom:area.bottom};
+    const island=islandBox(this.preset,this.state.orientation);
     const result=await deadline(this.guest!.debugger.sendCommand('Runtime.evaluate',{
-      expression:layoutProbeExpression(insets),returnByValue:true
+      expression:layoutProbeExpression(insets,island),returnByValue:true
     }),8000);
     const reading=result.result?.value as LayoutReading|undefined;
     if(!reading) return [];
-    return layoutChecks(reading,{consoleErrors:this.consoleErrors,failedRequests:this.failedRequests},insets);
+    return layoutChecks(reading,{consoleErrors:this.consoleErrors,failedRequests:this.failedRequests},insets,island);
   }
   interaction(){
     if(!this.guest)throw Error('The installed app is not open.');
