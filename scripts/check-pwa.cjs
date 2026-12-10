@@ -21,7 +21,10 @@ const usage = `npm run pwa:check -- <preview-url> [options]
 
 Exit codes: 0 passed, 1 project check failed, 2 usage or runner error.`;
 
+const SANDBOX_FATAL = /FATAL:.*sandbox|No usable sandbox/i;
 const NOISE = [
+  /^\[\d+:\d{4}\/\d+\.\d+:FATAL:.*sandbox/i,
+  /^The SUID sandbox helper|^No usable sandbox/,
   /^\[\d+:\d{4}\/\d+\.\d+:(ERROR|WARNING|INFO|VERBOSE\d*):/,
   /^\{"timestamp":"[^"]+","level":"(info|debug)"/
 ];
@@ -75,8 +78,8 @@ async function main() {
     }
   }
   const profile = mkdtempSync(path.join(os.tmpdir(),'pwa-stage-check-'));
-  try {
-    const child = spawn(binary,[...switches,entry],{stdio:['inherit','pipe','pipe'],env:{
+  const launch = async extra => {
+    const child = spawn(binary,[...extra,...switches,entry],{stdio:['inherit','pipe','pipe'],env:{
       ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile,dark:values.appearance==='dark'})
     }});
     // Chromium's GPU/D-Bus errors and Stage's info log lines outnumber the result several times over in a
@@ -108,15 +111,25 @@ async function main() {
         child.once('error',reject);
         child.once('close',(code,signal)=>resolve(code ?? (signal==='SIGINT' ? 130 : signal==='SIGTERM' ? 143 : 2)));
       });
-      if (code !== 0 && code !== 1 && hidden.length) {
-        console.error('Runner log (hidden lines, last '+Math.min(hidden.length,40)+'):');
-        console.error(hidden.slice(-40).join('\n'));
-      }
-      return code;
+      return {code,hidden};
     } finally {
       process.off('SIGINT',interrupt);
       process.off('SIGTERM',terminate);
     }
+  };
+  try {
+    let {code,hidden} = await launch([]);
+    // A GitHub runner or a locked-down container has no usable Chromium sandbox for an ordinary user.
+    // Say so and run again without it; the first attempt never reached a page.
+    if (code !== 0 && code !== 1 && process.platform === 'linux' && !switches.includes('--no-sandbox') && hidden.some(line => SANDBOX_FATAL.test(line))) {
+      console.error('No usable Chromium sandbox here: running again with it off (a disposable runner is expected).');
+      ({code,hidden} = await launch(['--no-sandbox']));
+    }
+    if (code !== 0 && code !== 1 && hidden.length) {
+      console.error('Runner log (hidden lines, last '+Math.min(hidden.length,40)+'):');
+      console.error(hidden.slice(-40).join('\n'));
+    }
+    return code;
   } finally {
     await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
   }
