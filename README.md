@@ -44,6 +44,8 @@ Each invocation prints one PASS or FAIL line per browser, any warnings under it 
 
 ### Check every iPhone class in one run
 
+Agents and other projects: `scripts/iphone-check.sh <url>` wraps this for both looks and ends with a PASS/FAIL line; set-up and wording to give an agent are in [docs/AGENT-USE.md](docs/AGENT-USE.md).
+
 Sessions and CI can verify a deployed or local build on every iPhone screen class without asking anyone to hold a phone.
 
 ```sh
