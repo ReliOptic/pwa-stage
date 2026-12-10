@@ -74,6 +74,12 @@ describe('screen geometry', () => {
     expect(collapsed.topBarHeight).toBe(full.topBarHeight);
   });
 
+  it('Safari 26 compact layout leaves 695pt of innerHeight on a 393×852 phone (WebKit bug 306465)', () => {
+    const phone = getDevicePresetById(DeviceModelId.IPHONE_16);
+    const chrome = computeShellChromeHeights(BrowserShellMode.IOS_SAFARI, phone.safeAreaPortrait);
+    expect(phone.height - chrome.topBarHeight - chrome.bottomBarHeight).toBe(695);
+  });
+
   it('Safari top chrome is exactly the status bar (none in landscape)', () => {
     expect(computeShellChromeHeights(BrowserShellMode.IOS_SAFARI, pro.safeAreaPortrait).topBarHeight).toBe(62);
     expect(computeShellChromeHeights(BrowserShellMode.IOS_SAFARI, pro.safeAreaLandscape).topBarHeight).toBe(0);
