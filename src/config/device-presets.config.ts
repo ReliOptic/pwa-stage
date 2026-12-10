@@ -19,7 +19,16 @@ import { IOS27_CHROME_ASSETS } from './ios27-assets.config';
  * portrait / landscape; display corner radii are the hardware screen radii.
  */
 
-const SLAB_BEZEL_INSETS = { top: 14, right: 14, bottom: 14, left: 14 } as const;
+/**
+ * Body edge to display edge on Apple's own iPhone artwork (Xcode DeviceKit chrome phone11/phone12, the bundled
+ * `chrome-phone11.png` / `chrome-phone12.png`): the PNG is 442x908pt, the body 432x906pt and the 402x874pt display
+ * sits centred, so (432-402)/2 = (906-874)/2 = 15pt of metal rim plus black glass border. The skin is drawn at this
+ * inset so it registers with the display 1:1; any other inset squeezes the artwork against the screen.
+ */
+export const ARTWORK_BEZEL_PT = 15;
+const SLAB_BEZEL_INSETS = {
+  top: ARTWORK_BEZEL_PT, right: ARTWORK_BEZEL_PT, bottom: ARTWORK_BEZEL_PT, left: ARTWORK_BEZEL_PT
+} as const;
 const DUO_INNER_INSETS = { top: 20, right: 20, bottom: 20, left: 20 } as const;
 const NO_HINGE = {
   enabled: false,
@@ -106,8 +115,7 @@ export const DEVICE_PRESETS: readonly DevicePreset[] = [
     island: { width: 94, height: 36, top: 14, camera: 'right', source: 'product-image' },
     safePortrait: DI_62.p,
     safeLandscape: DI_62.l,
-    finish: '#2d2b2a',
-    bezel: { top: 10, right: 10, bottom: 10, left: 10 }
+    finish: '#2d2b2a'
   }),
   slab({
     id: DeviceModelId.IPHONE_18_PRO_MAX,
@@ -122,8 +130,7 @@ export const DEVICE_PRESETS: readonly DevicePreset[] = [
     island: { width: 94, height: 35, top: 15, camera: 'right', source: 'product-image' },
     safePortrait: DI_62.p,
     safeLandscape: DI_62.l,
-    finish: '#2d2b2a',
-    bezel: { top: 10, right: 10, bottom: 10, left: 10 }
+    finish: '#2d2b2a'
   }),
   slab({
     id: DeviceModelId.IPHONE_18,
@@ -153,8 +160,7 @@ export const DEVICE_PRESETS: readonly DevicePreset[] = [
     island: { width: 122, height: 36, top: 11, camera: 'right', source: 'projected' },
     safePortrait: DI_59.p,
     safeLandscape: DI_59.l,
-    finish: '#1f2124',
-    bezel: { top: 10, right: 10, bottom: 10, left: 10 }
+    finish: '#1f2124'
   }),
   // ---------------------------------------------------------------- 2025
   slab({

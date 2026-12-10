@@ -87,3 +87,17 @@ overlaps scrolling content. So it needs both:
    so the pocket stays — the typical cause of the fog on an otherwise well-built app.
 Implemented as `contentUnderTopInset()` and `softPocketVisible()` in `src/utils/top-edge-tint.util.ts`, driven by the
 guest sampler; covered by `tests/unit/top-edge-tint.test.ts` and the six-scenario `tests/electron/top-edge.cjs`.
+
+### Device frame / bezel (measured against Apple's artwork, 2026-12-10)
+Source: Xcode DeviceKit chrome (`/Library/Developer/DeviceKit/Chrome/phone11|phone12.devicechrome`) and the bundled
+`public/assets/ios27/chrome-phone11.png` / `chrome-phone12.png` (same artwork). Verified by rendering and scanning pixels:
+- Body edge to display edge is **15pt** on every side (metal rim ~6pt + black glass border ~9pt); Apple's composite PDF is
+  436x908pt for a 402x874pt display, outer corner radius 80 (display 62 + 17).
+- The simulator used **10pt** for iPhone 18 Pro / Pro Max / SE 4 and 14pt elsewhere (hand-picked, no source). With a 10pt
+  inset the display covered the artwork's black border and its corners poked past the rim; the artwork was also squeezed
+  (non-uniform scale).
+- Fixed: one `ARTWORK_BEZEL_PT = 15` for all slab presets; pinned by `tests/unit/xcode-device-profiles.test.ts`.
+- Still approximate: iPhone Air uses Apple's phone12 chrome in Xcode (no Air-specific artwork exists), so its body
+  proportions are Apple's placeholder, not the real device; 14pt/older and Touch-ID models keep the phone11 skin
+  stretched slightly (scale ~0.98); Duo is not an Apple device.
+- Licensing note: these PNGs are Apple's artwork. The repo is now public while AGENTS.md says not to publish it.

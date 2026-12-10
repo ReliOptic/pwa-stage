@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import profiles from '../fixtures/xcode-device-profiles.json';
-import { DEVICE_PRESETS } from '../../src/config/device-presets.config';
+import { ARTWORK_BEZEL_PT, DEVICE_PRESETS } from '../../src/config/device-presets.config';
 import { DeviceModelId, HardwareCutoutType } from '../../src/types/device.types';
 
 interface XcodeProfile {
@@ -53,4 +53,23 @@ describe('presets agree with the Xcode device profiles (no phone needed)', () =>
       }
     });
   }
+});
+
+describe('device frame registers with the bundled Apple artwork', () => {
+  const slabs = DEVICE_PRESETS.filter((p) => p.formFactor === 'standard-slab' && p.chassisCornerRadius === undefined);
+
+  it('uses the one measured body-to-display inset on every slab, 2025 and 2026 alike', () => {
+    expect(slabs.length).toBeGreaterThan(5);
+    for (const p of slabs) {
+      expect(p.bezelInsets, p.name).toEqual({
+        top: ARTWORK_BEZEL_PT, right: ARTWORK_BEZEL_PT, bottom: ARTWORK_BEZEL_PT, left: ARTWORK_BEZEL_PT
+      });
+    }
+  });
+
+  it('keeps the artwork within 3% of natural size (432x906pt body for the 402x874pt display)', () => {
+    const p = slabs.find((x) => x.id === DeviceModelId.IPHONE_18_PRO)!;
+    expect((p.width + 2 * ARTWORK_BEZEL_PT) / 432).toBeCloseTo(1, 2);
+    expect(Math.abs((p.height + 2 * ARTWORK_BEZEL_PT) / 906 - 1)).toBeLessThan(0.03);
+  });
 });
