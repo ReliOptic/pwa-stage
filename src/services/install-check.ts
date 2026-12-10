@@ -25,7 +25,8 @@ export function appendJourneyFrame(images: Map<number,string>, visit: JourneyVis
 }
 
 export async function runInstallChecks(request: StageCheckRequest, report: JourneyReport, state: SimulatorState,
-  env: SimulatorEnvConfig, images: Map<number,string>, signal: AbortSignal, publish = () => {}): Promise<void> {
+  env: SimulatorEnvConfig, images: Map<number,string>, signal: AbortSignal, publish = () => {},
+  stills?: Map<number,Buffer>): Promise<void> {
   for (const address of request.addresses) for (const id of request.devices) for (const browser of request.browsers) {
     signal.throwIfAborted();
     const preset = getDevicePresetById(id);
@@ -39,8 +40,10 @@ export async function runInstallChecks(request: StageCheckRequest, report: Journ
     publish();
     const stage = new StageSession(address, preset, browser as BrowserShellMode, state, env, signal);
     try {
-      visit.installation = await stage.install((action, title, address, image) => {
+      visit.installation = await stage.install((action, title, address, image, still) => {
+        const id = images.size;
         appendJourneyFrame(images, visit, action, title, new URL(address).pathname, image);
+        if (still) stills?.set(id, still);
         publish();
       });
       visit.outcome = 'verified';
