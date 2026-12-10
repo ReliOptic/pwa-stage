@@ -1334,3 +1334,6 @@ html, body, #root {
   backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px);
   -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent);
 }
+
+/* Home Screen app with a translucent status bar and no fixed top container: the soft pocket sits over the page. */
+.ios-standalone-pocket { position: absolute; top: 0; left: 0; z-index: 33; pointer-events: none; transition: background-color .1s linear; }

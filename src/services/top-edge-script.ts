@@ -11,6 +11,7 @@ export function buildTopEdgeWatcher(): string {
   const probe = () => ({
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
+    scrollY: window.scrollY,
     elementsAt: (x, y) => document.elementsFromPoint(x, y),
     style: (el) => {
       const s = getComputedStyle(el);

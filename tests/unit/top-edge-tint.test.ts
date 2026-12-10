@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  contentUnderTopInset,
+  softPocketVisible,
   ProbeElement,
   ProbeStyle,
   parseTopEdgeSample,
@@ -19,10 +21,11 @@ const BASE: ProbeStyle = { position: 'static', visibility: 'visible', opacity: '
 const node = (parent: Node | null, style: Partial<ProbeStyle> = {}, box = { width: 393, height: 600 }): Node =>
   ({ parentElement: parent, style, box });
 
-function sample(hit: Node | null, html: Node, body: Node) {
+function sample(hit: Node | null, html: Node, body: Node, scrollY = 0) {
   return sampleTopEdge({
     innerWidth: 393,
     innerHeight: 852,
+    scrollY,
     elementsAt: () => (hit ? [hit] : []),
     style: (el) => ({ ...BASE, ...(el as Node).style }),
     size: (el) => (el as Node).box,
@@ -37,7 +40,7 @@ const header = (style: Partial<ProbeStyle>, box = { width: 393, height: 64 }) =>
 describe('Safari 26 top-edge tint (WebKit fixedContainerEdges rules)', () => {
   it('takes the colour of a full-width fixed header', () => {
     const h = header({ backgroundColor: 'rgb(10, 100, 200)' });
-    expect(sample(node(h), html, body)).toEqual({ kind: 'fixed', color: 'rgb(10, 100, 200)', pageBg: 'rgb(250, 250, 250)' });
+    expect(sample(node(h), html, body)).toEqual({ kind: 'fixed', color: 'rgb(10, 100, 200)', pageBg: 'rgb(250, 250, 250)', scrolled: false });
   });
 
   it('also accepts a sticky header and a colour set on the hit child', () => {
@@ -47,7 +50,7 @@ describe('Safari 26 top-edge tint (WebKit fixedContainerEdges rules)', () => {
   });
 
   it('with no fixed container the soft blur stays, captured from the page background', () => {
-    expect(sample(node(body), html, body)).toEqual({ kind: 'blur', color: null, pageBg: 'rgb(250, 250, 250)' });
+    expect(sample(node(body), html, body)).toEqual({ kind: 'blur', color: null, pageBg: 'rgb(250, 250, 250)', scrolled: false });
     expect(sample(null, html, body).kind).toBe('blur');
   });
 
@@ -65,7 +68,7 @@ describe('Safari 26 top-edge tint (WebKit fixedContainerEdges rules)', () => {
 
   it('a backdrop-filter or conflicting colours give a fixed edge without a colour: page background fills', () => {
     const glass = header({ backgroundColor: 'rgba(255, 255, 255, 0.5)', backdropFilter: 'blur(10px)' });
-    expect(sample(node(glass), html, body)).toEqual({ kind: 'fixed', color: 'rgb(250, 250, 250)', pageBg: 'rgb(250, 250, 250)' });
+    expect(sample(node(glass), html, body)).toEqual({ kind: 'fixed', color: 'rgb(250, 250, 250)', pageBg: 'rgb(250, 250, 250)', scrolled: false });
     const h = header({ backgroundColor: 'rgb(1, 1, 1)' });
     const inner = node(h, { backgroundColor: 'rgb(200, 0, 0)' });
     expect(sample(inner, html, body).color).toBe('rgb(250, 250, 250)');
@@ -84,16 +87,40 @@ describe('Safari 26 top-edge tint (WebKit fixedContainerEdges rules)', () => {
   });
 
   it('validates what the page reports and only ever returns plain rgb() colours', () => {
-    expect(parseTopEdgeSample('{"kind":"fixed","color":"rgb(1, 2, 3)","pageBg":null}')).toEqual({ kind: 'fixed', color: 'rgb(1, 2, 3)', pageBg: null });
+    expect(parseTopEdgeSample('{"kind":"fixed","color":"rgb(1, 2, 3)","pageBg":null}')).toEqual({ kind: 'fixed', color: 'rgb(1, 2, 3)', pageBg: null, scrolled: false });
     expect(parseTopEdgeSample('{"kind":"fixed","color":"red; background:url(x)","pageBg":null}')?.color).toBeNull();
     expect(parseTopEdgeSample('not json')).toBeNull();
     expect(parseTopEdgeSample('{"kind":"other"}')).toBeNull();
   });
 
   it('fill / alpha helpers', () => {
-    expect(topEdgeFill({ kind: 'blur', color: null, pageBg: 'rgb(1, 2, 3)' })).toBe('rgb(1, 2, 3)');
+    expect(topEdgeFill({ kind: 'blur', color: null, pageBg: 'rgb(1, 2, 3)', scrolled: false })).toBe('rgb(1, 2, 3)');
     expect(topEdgeFill(null)).toBeNull();
     expect(withAlpha('rgb(1, 2, 3)', 0.5)).toBe('rgba(1, 2, 3, 0.5)');
     expect(withAlpha('nonsense', 0.5)).toMatch(/^rgba\(/);
+  });
+
+  it('reports whether the page is scrolled', () => {
+    expect(sample(node(body), html, body, 120).scrolled).toBe(true);
+    expect(sample(node(body), html, body, 0).scrolled).toBe(false);
+  });
+});
+
+describe('when the soft blur exists at all (not every app gets it)', () => {
+  const none = { kind: 'blur', color: null, pageBg: null, scrolled: false } as const;
+  const tinted = { kind: 'fixed', color: 'rgb(1, 2, 3)', pageBg: null, scrolled: false } as const;
+
+  it('needs page content beneath the top inset', () => {
+    expect(contentUnderTopInset('standalone', true, false)).toBe(true);
+    expect(contentUnderTopInset('standalone', false, false)).toBe(false); // opaque status bar: page starts below it
+    expect(contentUnderTopInset('safari', false, false)).toBe(false); // Safari 26 does not paint under the status bar
+    expect(contentUnderTopInset('safari', false, true)).toBe(true); // ...until content is scrolled beneath it
+  });
+
+  it('is replaced by a colour extension whenever a fixed container gives one', () => {
+    expect(softPocketVisible(none, true)).toBe(true);
+    expect(softPocketVisible(tinted, true)).toBe(false);
+    expect(softPocketVisible(none, false)).toBe(false);
+    expect(softPocketVisible(null, true)).toBe(false);
   });
 });

@@ -9,6 +9,11 @@
  *    the page (html/body) background. No colour => the page background fills the area.
  *  - No container at all => the system soft scroll pocket (blur) stays; WebKit captures the page
  *    background for it. Its height, radius and fade live in closed UIKit and are not simulated exactly.
+ * When the blur is visible at all (principle, WebKit WKWebViewIOS.mm `_shouldHideTopScrollPocket` + Apple's
+ * "scroll edge effect applies where pinned content overlaps scrolling content"): the system soft pocket exists only
+ * while page content lies beneath the top inset, and WebKit hides it whenever it draws a colour extension for a
+ * fixed container. Home Screen web apps with a translucent status bar always have content beneath; Safari 26 does
+ * not paint under the status bar (WebKit bug 306465), so there only scrolled content is beneath.
  * Not implemented: the pixel-strip sampler used when a container has no background-color, the
  * "spans together with adjacent content" rule, and pointer-events-ignoring hit tests.
  */
@@ -24,6 +29,8 @@ export interface TopEdgeSample {
   readonly color: string | null;
   /** The page's html/body background, used as the blur's captured colour. */
   readonly pageBg: string | null;
+  /** The page is scrolled, so content now lies beneath the top inset. */
+  readonly scrolled: boolean;
 }
 
 export interface ProbeElement {
@@ -41,6 +48,7 @@ export interface ProbeStyle {
 export interface TopEdgeProbe {
   readonly innerWidth: number;
   readonly innerHeight: number;
+  readonly scrollY: number;
   readonly elementsAt: (x: number, y: number) => readonly ProbeElement[];
   readonly style: (el: ProbeElement) => ProbeStyle;
   readonly size: (el: ProbeElement) => { readonly width: number; readonly height: number };
@@ -70,6 +78,7 @@ export function sampleTopEdge(p: TopEdgeProbe): TopEdgeSample {
       break;
     }
   }
+  const scrolled = p.scrollY > 0.5;
   const hit = p.elementsAt(p.innerWidth / 2, 4)[0];
   const colors: number[][] = [];
   let blocked = false;
@@ -84,12 +93,12 @@ export function sampleTopEdge(p: TopEdgeProbe): TopEdgeSample {
       st.visibility !== 'hidden' && Number(st.opacity) >= 0.1 &&
       box.width >= p.innerWidth * 0.9 && box.height > 10 && box.height <= p.innerHeight * 1.05;
     if (!ok) { colors.length = 0; blocked = false; continue; }
-    if (blocked || colors.length !== 1) return { kind: 'fixed', color: pageBg, pageBg };
+    if (blocked || colors.length !== 1) return { kind: 'fixed', color: pageBg, pageBg, scrolled };
     const c = colors[0];
     const solid = c[3] >= 0.75 ? fmt(c) : fmt(c.slice(0, 3).map((v) => v * c[3] + 255 * (1 - c[3])));
-    return { kind: 'fixed', color: solid, pageBg };
+    return { kind: 'fixed', color: solid, pageBg, scrolled };
   }
-  return { kind: 'blur', color: null, pageBg };
+  return { kind: 'blur', color: null, pageBg, scrolled };
 }
 
 const RGB = /^rgb\(\d{1,3}, \d{1,3}, \d{1,3}\)$/;
@@ -100,8 +109,9 @@ export function parseTopEdgeSample(json: string): TopEdgeSample | null {
     const v = JSON.parse(json) as Partial<Record<keyof TopEdgeSample, unknown>>;
     const color = typeof v.color === 'string' && RGB.test(v.color) ? v.color : null;
     const pageBg = typeof v.pageBg === 'string' && RGB.test(v.pageBg) ? v.pageBg : null;
-    if (v.kind === 'fixed') return { kind: 'fixed', color, pageBg };
-    if (v.kind === 'blur') return { kind: 'blur', color: null, pageBg };
+    const scrolled = v.scrolled === true;
+    if (v.kind === 'fixed') return { kind: 'fixed', color, pageBg, scrolled };
+    if (v.kind === 'blur') return { kind: 'blur', color: null, pageBg, scrolled };
     return null;
   } catch {
     return null;
@@ -117,4 +127,17 @@ export function withAlpha(rgb: string | null, alpha: number, fallback = 'rgba(24
 export function topEdgeFill(sample: TopEdgeSample | null): string | null {
   if (!sample) return null;
   return sample.kind === 'fixed' ? sample.color ?? sample.pageBg : sample.pageBg;
+}
+
+export type TopEdgeShell = 'safari' | 'standalone' | 'other';
+
+/** Is there page content beneath the top inset (the precondition for the system soft pocket)? */
+export function contentUnderTopInset(shell: TopEdgeShell, translucentStatusBar: boolean, scrolled: boolean): boolean {
+  if (shell === 'standalone') return translucentStatusBar;
+  return shell === 'safari' && scrolled;
+}
+
+/** The soft blur shows only with content beneath and no fixed-container colour extension replacing it. */
+export function softPocketVisible(sample: TopEdgeSample | null, contentUnder: boolean): boolean {
+  return sample !== null && sample.kind === 'blur' && contentUnder;
 }

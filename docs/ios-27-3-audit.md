@@ -72,3 +72,18 @@ status area with a 2.5px blur. Single device, single page: treat as an estimate;
  Not implemented: the pixel-strip
 sampler for containers without `background-color`, the "spans with adjacent content" rule, status-bar foreground
 choice beyond the existing luminance rule. Guarded by `tests/unit/top-edge-tint.test.ts` and `tests/electron/top-edge.cjs`.
+
+### Why the status-bar blur exists, and why most apps do not get it
+The blur is the system's soft scroll pocket (a UIKit scroll edge effect on the web view's top edge), not something Safari
+adds to every page. Apple: the automatic style bridges scrolling content and fixed controls where pinned content
+overlaps scrolling content. So it needs both:
+1. **Page content beneath the top inset.** Home Screen apps with `black-translucent` + `viewport-fit=cover` always have
+   it; Safari 26 does not paint under the status bar (WebKit bug 306465), so there it appears only once content has
+   scrolled beneath. A Home Screen app with the default (opaque) status bar starts below it: no blur.
+2. **No colour extension replacing it.** WebKit hides the pocket (`_shouldHideTopScrollPocket`) whenever it draws a
+   solid extension for a `fixed`/`sticky` container at the top (≥ 90% wide, > 10px tall, visible, a usable
+   `background-color`). An app that supplies one (e.g. a full-width fixed status strip with a real background colour)
+   gets a flat colour instead of a blur. `background-color: inherit` from a transparent/image/video body is no colour,
+   so the pocket stays — the typical cause of the fog on an otherwise well-built app.
+Implemented as `contentUnderTopInset()` and `softPocketVisible()` in `src/utils/top-edge-tint.util.ts`, driven by the
+guest sampler; covered by `tests/unit/top-edge-tint.test.ts` and the six-scenario `tests/electron/top-edge.cjs`.

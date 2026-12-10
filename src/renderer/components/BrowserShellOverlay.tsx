@@ -31,7 +31,7 @@ import { DuoStatusRing } from './DuoStatusRing';
 import { prefersLightContent } from '../../utils/color.util';
 import { appMotionStyle, isHomeTool, useScreen } from './ScreenLayers';
 import { setSafariBarCollapsed, useKeyboardVisible, useSafariBarCollapsed, useTopEdge } from '../sim-events';
-import { topEdgeFill, withAlpha } from '../../utils/top-edge-tint.util';
+import { contentUnderTopInset, softPocketVisible, topEdgeFill, withAlpha } from '../../utils/top-edge-tint.util';
 import { SoftwareKeyboard } from './SoftwareKeyboard';
 import { IslandActivity } from './IslandActivity';
 
@@ -530,6 +530,11 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
   const isSafariShell = !onHome && props.state.shellMode === BrowserShellMode.IOS_SAFARI;
   const edgeFill = isSafariShell ? topEdgeFill(topEdge) : null;
   const barTint = edgeFill ?? props.tintColor;
+  // The soft blur needs page content beneath the top inset and no fixed-container colour to replace it.
+  const standaloneTranslucent = !onHome && props.state.shellMode === BrowserShellMode.PWA_STANDALONE && sbStyle === 'black-translucent';
+  const safariPocket = isSafariShell && softPocketVisible(topEdge, contentUnderTopInset('safari', false, topEdge?.scrolled ?? false));
+  const standalonePocket = standaloneTranslucent && softPocketVisible(topEdge, contentUnderTopInset('standalone', true, topEdge?.scrolled ?? false));
+  const pocketFill = topEdge?.pageBg ?? (props.state.darkMode ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)');
   const statusBackdrop = onHome
     ? '#101527'
     : isPwa
@@ -556,6 +561,14 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
           style={{ height: `${chrome.topBarHeight}px`, right: `${trailing}px`, background: pwaBand }}
         />
       )}
+      {standalonePocket && (
+        <>
+          <div className="ios-standalone-pocket" aria-hidden="true"
+            style={{ height: `${safeArea.top}px`, right: `${trailing}px`, background: withAlpha(pocketFill, 0.9) }} />
+          <div className="ios-top-edge-fade" aria-hidden="true"
+            style={{ top: `${safeArea.top}px`, right: `${trailing}px`, '--edge-fill': withAlpha(pocketFill, 0.9) } as React.CSSProperties} />
+        </>
+      )}
       <IosStatusBar
         preset={{ ...lit, cutoutType: props.cutoutType }}
         orientation={props.orientation}
@@ -574,7 +587,7 @@ export function ScreenSystemOverlay(props: ScreenSystemOverlayProps): React.Reac
           trailingInset={trailing}
           tintColor={barTint}
           collapsed={safariCollapsed}
-          softEdge={isSafariShell && topEdge?.kind === 'blur'}
+          softEdge={safariPocket}
         />
       </div>
       <SoftwareKeyboard

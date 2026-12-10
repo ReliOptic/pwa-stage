@@ -5,12 +5,17 @@ import { TopEdgeSample } from '../utils/top-edge-tint.util';
 /** What Safari 26 draws over the status-bar area: a fixed-container tint, or the soft blur. */
 export const TOP_EDGE_EVENT = 'sim:top-edge';
 
+// Kept at module level: the guest only re-reports when the sample changes, so an overlay that
+// mounts later (shell-mode switch, remount) must start from the last known value.
+let latestTopEdge: TopEdgeSample | null = null;
+
 export function setTopEdge(sample: TopEdgeSample | null): void {
+  latestTopEdge = sample;
   window.dispatchEvent(new CustomEvent<TopEdgeSample | null>(TOP_EDGE_EVENT, { detail: sample }));
 }
 
 export function useTopEdge(): TopEdgeSample | null {
-  const [sample, setSample] = useState<TopEdgeSample | null>(null);
+  const [sample, setSample] = useState<TopEdgeSample | null>(() => latestTopEdge);
   useEffect((): (() => void) => {
     const on = (evt: Event): void => setSample((evt as CustomEvent<TopEdgeSample | null>).detail);
     window.addEventListener(TOP_EDGE_EVENT, on);
