@@ -66,6 +66,10 @@ async function main(): Promise<number> {
     const failure = checkFailure(visit);
     if (failure !== null) failures++;
     console.log((failure === null ? 'PASS ' : 'FAIL ') + visit.persona + ' · ' + (failure ?? visit.installation?.path));
+    // Warnings do not fail the run, but a terminal reader should not have to open the JSON to see them.
+    for (const check of visit.installation?.checks ?? []) {
+      if (check.level === 'warn') console.log('  warn ' + check.title + ' · ' + check.detail);
+    }
   }
   report.status = 'completed';
   report.message = (report.iterations - failures) + ' of ' + report.iterations + ' PWA checks passed';

@@ -53,14 +53,17 @@ async function run(args,expected) {
   assert.equal(report.passed,expected===0);
   const html = fs.readFileSync(path.join(path.dirname(file),'report.html'),'utf8');
   assert(html.includes('Home Screen installation check'));
-  return {report,html};
+  return {report,html,stdout};
 }
 
 server.listen(0,'127.0.0.1',async()=>{
   try {
     const addr=':'+server.address().port;
     const options=['--out','QA 자료','--language','ko-KR','--timezone','Asia/Seoul'];
-    const {report,html}=await run([addr+'/preview',...options],0);
+    const {report,html,stdout}=await run([addr+'/preview',...options],0);
+    // A terminal reader sees warnings and no Chromium or Stage log lines.
+    assert(/^  warn No service worker · /m.test(stdout),stdout);
+    assert(!/SharedImageManager|dbus\/|"level":"info"/.test(stdout),stdout);
     assert.equal(report.visits.length,2);
     assert.match(report.engine,/^Chromium /);
     assert.deepEqual(report.visits.map(v=>v.persona),['iPhone 17 Pro · Safari','iPhone 17 Pro · Chrome']);

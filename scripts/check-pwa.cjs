@@ -14,16 +14,22 @@ const usage = `npm run pwa:check -- <preview-url> [options]
   --timezone <zone>   IANA time zone, e.g. Africa/Cairo
   --out <directory>   Parent for per-run HTML and JSON (default: pwa-stage-reports)
   --list-devices      Print available device IDs
+  --verbose           Show Chromium and Stage logs (hidden unless the run errors)
   --help              Show this help
 
 Exit codes: 0 passed, 1 project check failed, 2 usage or runner error.`;
+
+const NOISE = [
+  /^\[\d+:\d{4}\/\d+\.\d+:(ERROR|WARNING|INFO|VERBOSE\d*):/,
+  /^\{"timestamp":"[^"]+","level":"(info|debug)"/
+];
 
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true, options: {
       device:{type:'string',default:'iphone-17-pro'}, browser:{type:'string',default:'both'},
       language:{type:'string',default:''}, timezone:{type:'string',default:''},
-      out:{type:'string',default:'pwa-stage-reports'}, 'list-devices':{type:'boolean'}, help:{type:'boolean',short:'h'}
+      out:{type:'string',default:'pwa-stage-reports'}, 'list-devices':{type:'boolean'}, verbose:{type:'boolean'}, help:{type:'boolean',short:'h'}
     }
   });
   if (values.help) { console.log(usage); return 0; }
@@ -51,6 +57,12 @@ async function main() {
   const switches = [];
   if (process.platform === 'linux') {
     switches.push('--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader');
+    // Cloud workspaces and containers run as root, where Chromium refuses to start with its sandbox.
+    // Electron's own check is bypassed only for root; other users keep the normal sandbox.
+    if (process.getuid?.() === 0) {
+      switches.push('--no-sandbox');
+      console.error('Running as root: Chromium sandbox is off for this check (a disposable runner is expected).');
+    }
     if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
       // Electron's headless display otherwise clamps hidden windows to 1 × 1.
       switches.push('--ozone-platform=headless','--ozone-override-screen-size=1920,1200');
@@ -58,18 +70,43 @@ async function main() {
   }
   const profile = mkdtempSync(path.join(os.tmpdir(),'pwa-stage-check-'));
   try {
-    const child = spawn(binary,[...switches,entry],{stdio:'inherit',env:{
+    const child = spawn(binary,[...switches,entry],{stdio:['inherit','pipe','pipe'],env:{
       ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile})
     }});
+    // Chromium's GPU/D-Bus errors and Stage's info log lines outnumber the result several times over in a
+    // headless container. Hide them unless asked; keep them so a runner error can still show what happened.
+    const hidden = [];
+    const forward = (stream, target) => {
+      let pending = '';
+      const line = text => {
+        if (!values.verbose && NOISE.some(pattern => pattern.test(text))) { hidden.push(text); if (hidden.length > 200) hidden.shift(); return; }
+        target.write(text + '\n');
+      };
+      stream.setEncoding('utf8');
+      stream.on('data', chunk => {
+        pending += chunk;
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        lines.forEach(line);
+      });
+      stream.on('end', () => { if (pending) line(pending); });
+    };
+    forward(child.stdout, process.stdout);
+    forward(child.stderr, process.stderr);
     const interrupt = () => child.kill('SIGINT');
     const terminate = () => child.kill('SIGTERM');
     process.once('SIGINT',interrupt);
     process.once('SIGTERM',terminate);
     try {
-      return await new Promise((resolve,reject) => {
+      const code = await new Promise((resolve,reject) => {
         child.once('error',reject);
         child.once('close',(code,signal)=>resolve(code ?? (signal==='SIGINT' ? 130 : signal==='SIGTERM' ? 143 : 2)));
       });
+      if (code !== 0 && code !== 1 && hidden.length) {
+        console.error('Runner log (hidden lines, last '+Math.min(hidden.length,40)+'):');
+        console.error(hidden.slice(-40).join('\n'));
+      }
+      return code;
     } finally {
       process.off('SIGINT',interrupt);
       process.off('SIGTERM',terminate);

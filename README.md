@@ -40,7 +40,7 @@ You can also run it from your PWA repository with Stage checked out alongside it
 npm --prefix ../pwa-stage run pwa:check -- :5173 --browser safari --language ko-KR --timezone Asia/Seoul --out ./artifacts
 ```
 
-Each invocation prints paths to `report.html` and `report.json` in a unique run directory. The HTML includes the actual device captures and individual findings. CI or a coding agent can read the `passed` flag, the launch path and the failed checks in the JSON. Exit code **0** means every chosen browser read a manifest, reopened the app in standalone mode, and reported no failing PWA checks. A missing manifest, blocked launch or failing check returns **1** and saves the evidence. Input or runner errors return **2**. Warnings are advisory. Run `npm run pwa:check -- --help` for device, browser and region options.
+Each invocation prints one PASS or FAIL line per browser, any warnings under it (such as a missing service worker), and paths to `report.html` and `report.json` in a unique run directory. Chromium and Stage log lines are hidden unless the run errors; add `--verbose` to see them. A runner that is root, as in most cloud containers, starts Chromium without its sandbox and says so. The HTML includes the actual device captures and individual findings. CI or a coding agent can read the `passed` flag, the launch path and the failed checks in the JSON. Exit code **0** means every chosen browser read a manifest, reopened the app in standalone mode, and reported no failing PWA checks. A missing manifest, blocked launch or failing check returns **1** and saves the evidence. Input or runner errors return **2**. Warnings are advisory. Run `npm run pwa:check -- --help` for device, browser and region options.
 
 ## Test a local or multilingual PWA
 
