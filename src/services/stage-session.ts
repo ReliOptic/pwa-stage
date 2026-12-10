@@ -7,6 +7,7 @@ import type { SimulatorEnvConfig } from '../config/env.config';
 import { BrowserShellMode, DuoDisplayMode, type SimulatorState } from '../types/simulator.types';
 import type { DevicePreset } from '../types/device.types';
 import type { PageInspectionReport } from '../types/ipc-coordinator.types';
+import { stageProfile } from './stage-profile';
 import { applyEmulationToTarget, readGuestViewportSize, resizeGuestViewport } from './emulation';
 import { inspectGuestPage } from './inspect-guest';
 import { deadline, JourneyInteraction, limitJourneySession } from './journey-page';
@@ -102,7 +103,7 @@ export class StageSession {
       return {ok:true,value:this.state};
     });
     shellMethod('emulate',(payload)=>applyEmulationToTarget(ownGuest(payload.webContentsId),{
-      ...this.profile(),shellMode:payload.state.shellMode,viewportSize:readGuestViewportSize(payload.viewportSize)
+      ...this.profile(),shellMode:payload.state.shellMode,pwaStatusBarStyle:payload.state.pwaStatusBarStyle,viewportSize:readGuestViewportSize(payload.viewportSize)
     }));
     shellMethod('resize',(id,size)=>{
       const parsed=readGuestViewportSize(size);
@@ -127,11 +128,7 @@ export class StageSession {
     return this.guest;
   }
 
-  private profile(){
-    return {preset:this.preset,orientation:this.state.orientation,shellMode:this.state.shellMode,darkMode:this.state.darkMode,
-      previewLanguage: this.state.previewLanguage, previewTimeZone: this.state.previewTimeZone,
-      safariIosVersion:this.env.safariIosVersion,chromeIosVersion:this.env.chromeIosVersion};
-  }
+  private profile(){return stageProfile(this.preset,this.state,this.env);}
   private async until<T>(read:()=>Promise<T>|T,label:string,timeout=22000):Promise<NonNullable<T>> {
     const end=Date.now()+timeout;
     while(Date.now()<end){
