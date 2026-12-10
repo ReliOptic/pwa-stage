@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta id="sb" name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* ?statusbar=default|black|black-translucent picks the status bar style the page declares (default: black-translucent). */
+var q = new URLSearchParams(location.search).get('statusbar'); if (q) document.getElementById('sb').setAttribute('content', q);</script>
+<title>fidelity probe</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 12px/1.35 ui-monospace, Menlo, monospace; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  pre { margin: 8px; white-space: pre-wrap; word-break: break-all; }
+  .m { position: fixed; visibility: hidden; pointer-events: none; left: 0; top: 0; width: 1px; }
+</style>
+</head>
+<body>
+<!--
+  One page, loaded the same way in this simulator and in Xcode's iOS Simulator (Safari, or "Add to Home Screen").
+  It prints one JSON object. Compare the two with `node scripts/fidelity-diff.cjs xcode.json simulator.json`.
+  Every number is read from the page, never typed in: see docs/FIDELITY.md.
+-->
+<pre id="out">measuring…</pre>
+<script>
+(function () {
+  var host = document.body;
+  function px(css, prop) {
+    var d = document.createElement('div');
+    d.className = 'm';
+    d.style[prop || 'height'] = css;
+    host.appendChild(d);
+    var v = prop === 'width' ? d.getBoundingClientRect().width : d.getBoundingClientRect().height;
+    d.remove();
+    return Math.round(v * 100) / 100;
+  }
+  function read() {
+    var vv = window.visualViewport;
+    var meta = document.querySelector('meta[name=viewport]');
+    return {
+      schema: 1,
+      statusBarStyleDeclared: (document.getElementById('sb') || {getAttribute: function () { return null; }}).getAttribute('content'),
+      userAgent: navigator.userAgent,
+      standalone: navigator.standalone === true,
+      displayModeStandalone: matchMedia('(display-mode: standalone)').matches,
+      viewportMeta: meta ? meta.getAttribute('content') : null,
+      devicePixelRatio: window.devicePixelRatio,
+      screen: { width: screen.width, height: screen.height },
+      inner: { width: window.innerWidth, height: window.innerHeight },
+      client: { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
+      visualViewport: vv ? { width: vv.width, height: vv.height, scale: vv.scale, offsetTop: vv.offsetTop } : null,
+      env: {
+        top: px('env(safe-area-inset-top)'),
+        right: px('env(safe-area-inset-right)'),
+        bottom: px('env(safe-area-inset-bottom)'),
+        left: px('env(safe-area-inset-left)')
+      },
+      units: { vh100: px('100vh'), svh100: px('100svh'), lvh100: px('100lvh'), dvh100: px('100dvh'), dvw100: px('100dvw', 'width') },
+      prefersDark: matchMedia('(prefers-color-scheme: dark)').matches,
+      orientation: window.innerWidth > window.innerHeight ? 'landscape' : 'portrait',
+      locale: navigator.language,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    };
+  }
+  function show() {
+    var r = read();
+    window.__fidelity = r;
+    document.getElementById('out').textContent = JSON.stringify(r, null, 1);
+    document.title = 'fidelity ' + r.inner.width + 'x' + r.inner.height;
+  }
+  show();
+  // ?post sends the reading to this origin's /result (scripts/fidelity-collect.cjs) once the layout has settled.
+  if (new URLSearchParams(location.search).has('post')) {
+    setTimeout(function () {
+      show();
+      fetch('/result', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(window.__fidelity) }).catch(function () {});
+    }, 1500);
+  }
+  addEventListener('resize', show);
+  addEventListener('orientationchange', function () { setTimeout(show, 300); });
+})();
+</script>
+</body>
+</html>

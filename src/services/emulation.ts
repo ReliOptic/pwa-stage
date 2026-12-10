@@ -10,6 +10,7 @@ import {
 import { BrowserShellMode, EmulationFailureError, Result } from '../types/simulator.types';
 import { buildTopEdgeWatcher } from './top-edge-script';
 import { logStructured } from '../utils/logger.util';
+import { verifySafeAreaDelivery } from './safe-area-guard';
 import {
   computeShellChromeHeights,
   hasDuoSystemRail,
@@ -491,10 +492,18 @@ async function applyEmulationNow(
             rightMax: insets.right
           }
         })
-        .catch(() => undefined)
+        .catch((err: unknown) => {
+          logStructured('error', 'emulation.service', 'safe_area_override_failed', {
+            webContentsId: target.id, error: err instanceof Error ? err.message : String(err)
+          });
+        })
     ]);
 
     await replaceInitScript(target, bookkeeping, profile.standaloneInitScript);
+    await verifySafeAreaDelivery(
+      (method, params) => target.debugger.sendCommand(method, params), insets,
+      { webContentsId: target.id, deviceId: input.preset.id, shellMode: input.shellMode }
+    );
 
     logStructured('info', 'emulation.service', 'emulation_applied', {
       webContentsId: target.id,
