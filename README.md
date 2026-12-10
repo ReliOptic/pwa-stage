@@ -63,6 +63,18 @@ Each visit installs the page, reopens it from Home in standalone mode and saves 
 
 This is Chromium emulating iPhone viewports, safe areas, user agent and standalone mode. It is not WebKit: it replaces switching phones to look for layout problems, and it does not prove that Safari paints every pixel the same.
 
+### A second opinion from WebKit
+
+`pwa:check` drives Chromium. For another engine, open the same page in Playwright's WebKit with each phone's size, pixel ratio, Safari user agent and appearance:
+
+```sh
+npm run pwa:webkit --silent -- https://staging.example.com --device all --appearance dark
+```
+
+It prints the same PASS, FAIL and `warn` lines (sideways scroll fails the run) and saves `screens/<device>-webkit.png` beside `report.json`. The first run fetches WebKit, and the system libraries it needs when it runs as root on Linux.
+
+WebKit on Linux cannot add to the Home Screen or run standalone, and has no safe-area insets. It is also not the iOS build of Safari. So it complements `pwa:check`. It does not replace it, and a pass in both is still not Safari on a phone. For the final look on real iOS, use **Open URL in Xcode iOS Simulator** on a Mac (or `scripts/xcode-safari.cjs`) before a large release.
+
 ## Test a local or multilingual PWA
 
 Open Safari or Chrome from Home and enter your site. The device address field, toolbar, Agent visits and install checks accept the same address forms, including `:5173/서울`, `[::1]:3000` and internationalized domains. Localhost development addresses use HTTP by default. Public domains use HTTPS. An explicit HTTP or HTTPS scheme takes precedence.

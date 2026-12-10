@@ -13,6 +13,7 @@ status, references) before changing anything.
 - Check a build yourself and hand the owner evidence, not a request to look on a phone:
   `npm run pwa:check --silent -- <url> --device all` (add `--appearance dark`), then open the printed `screens/*.png`
   and read the `fail` and `warn` lines. Exit 1 means a check failed. Report which screen classes you saw, as "simulated iPhone classes".
+- For a second engine run `npm run pwa:webkit --silent -- <url> --device all` and open its `screens/*.png` too (WebKit on Linux: no install, no standalone, no safe areas).
 - Ask the owner to look only for what this cannot show: real Safari/WebKit paint, touch feel, push, camera.
 
 ## Running the real app headless (needed for any visual check)
