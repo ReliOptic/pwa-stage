@@ -47,7 +47,8 @@ A claim never carries a higher grade than its weakest input. If a value changes,
 | Status bar area | Tint comes from a fixed/sticky top container's colour, else the page background; conflicting colours or `backdrop-filter` give none | B | WebKit `fixedContainerEdges` and color extension code (main, 2026-12-09) | Page with a fixed coloured header | `tests/unit/top-edge-tint.test.ts` |
 | Status bar area | The soft blur exists only with content under the top inset and no colour extension replacing it (translucent Home Screen app always; Safari only once scrolled) | B | WebKit `_shouldHideTopScrollPocket`; Apple's scroll edge effect description | Scroll a plain page in Safari; open a translucent app | `tests/electron/top-edge.cjs` |
 | Status bar area | Blur size 38pt, radius 2.5px, tint melt 15-20pt | C | one real iPhone 17 screenshot of Tiffin | Compare Simulator screenshot of the same page | `tests/electron/top-edge.cjs` |
-| Status bar | Clock, signal, Wi-Fi/LTE text, battery with percentage: sizes, offsets, glyphs | D | Apple product imagery; not yet calibrated against the real-device screenshot | Overlay Simulator's status bar | none (open item) |
+| Status bar | Time 17pt semibold at 47.7pt from the left; signal bars 19.3x13pt, Wi-Fi, battery 24.5x13pt, 7pt apart, ending 35pt from the right (island phones) | C | one real iPhone 17 Pro screenshot (3x), measured pixel by pixel | Overlay Simulator's status bar | `tests/unit/status-bar-calibration.test.ts` |
+| Status bar | Battery percentage inside the battery, "5G"/"LTE" label, location/bookmark glyph next to the time | E | seen in the screenshot, not modelled | Compare Simulator's status bar | none |
 | User agent | OS token frozen at `18_6`, `Version/` tracks Safari | B | Safari 26/27.3 notes | Probe `userAgent` | `tests/unit/emulation.test.ts` |
 | Layout engine | Chromium renders the page, not WebKit | E | Electron | `npm run pwa:webkit` runs real WebKit for static checks; Xcode for pixels | `tests/webkit-check.cjs` |
 
@@ -135,7 +136,7 @@ Applies to every new iOS, Safari or Xcode release, and to a beta that changes Sa
 
 1. Install an iOS runtime and run the section 3 probe for the 16, 17 Pro, SE and 17 Pro Max classes; it turns the D rows
    above into A/B or corrections.
-2. Status bar glyphs (clock, signal, battery with percentage): calibrate against the real-device screenshot.
+2. Status bar: the sizes and edge offsets are calibrated on a 17 Pro (C); the battery percentage, carrier label and the glyph next to the time are not drawn, and the other models reuse the 17 Pro numbers.
 3. Safari bar heights other than 393x852, and the collapsed/landscape bars.
 4. `viewport-fit`-aware left/right insets in Safari; `svh`/`lvh`.
 5. Apple artwork is bundled in this repository while `AGENTS.md` says not to publish it, and the repository is public:

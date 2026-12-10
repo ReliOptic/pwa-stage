@@ -444,8 +444,12 @@ html, body, #root {
   width: calc((100% - var(--island-width)) / 2); display: flex; align-items: center; justify-content: center;
 }
 .ios-status-pad-left { padding-left: 28px; }
+/* Island phones: the time starts 48pt from the left edge and the right cluster ends 35pt from the right edge,
+   measured on a real iPhone 17 Pro (docs/FIDELITY.md). They hug the edges; they are not centred in the ears. */
+.ios-status-ear-left { justify-content: flex-start; padding-left: 47px; box-sizing: border-box; }
+.ios-status-ear-right { justify-content: flex-end; padding-right: 35px; box-sizing: border-box; }
 .ios-status-pad-right { padding-right: 28px; }
-.ios-status-time { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; line-height: 1; }
+.ios-status-time { font-size: 17px; font-weight: 600; letter-spacing: -0.4px; line-height: 1; }
 
 .ios-browser-surface-dark {
   background: rgba(14, 14, 18, 0.88);
