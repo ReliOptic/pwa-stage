@@ -43,10 +43,17 @@ export function layoutProbeExpression(insets: { top: number; bottom: number }, i
   const isl = ${island ? JSON.stringify(island) : 'null'};
   const hasText = el => Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
   const full = /^(IFRAME|CANVAS|VIDEO|IMG|SVG)$/i;
-  const underIsland = isl ? all.filter(el => !full.test(el.tagName) && (hasText(el) || el.matches(tappable)) && visible(el)).filter(el => {
-    const r = el.getBoundingClientRect();
-    return r.right > isl.left && r.left < isl.right && r.bottom > isl.top && r.top < isl.bottom;
-  }).slice(0, 5).map(name) : [];
+  // What the eye sees: a control's own box, but only the glyphs of text (a padded header's box may reach the island
+  // while its text starts below it).
+  const inkRects = el => {
+    if (el.matches(tappable)) return [el.getBoundingClientRect()];
+    const rects = [];
+    el.childNodes.forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); rects.push(...Array.from(g.getClientRects())); } });
+    return rects;
+  };
+  const underIsland = isl ? all.filter(el => !full.test(el.tagName) && (hasText(el) || el.matches(tappable)) && visible(el)).filter(el =>
+    inkRects(el).some(r => r.width > 0 && r.height > 0 && r.right > isl.left && r.left < isl.right && r.bottom > isl.top && r.top < isl.bottom)
+  ).slice(0, 5).map(name) : [];
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top)';
   doc.appendChild(probe); const envTop = probe.getBoundingClientRect().height; probe.remove();
@@ -93,12 +100,18 @@ function islandCheck(reading: LayoutReading, insets: { top: number }): PwaCheck 
   return {id: 'island', level: 'pass', title: 'Nothing under the Dynamic Island', detail: 'Safe-area top ' + insets.top + 'pt.'};
 }
 
-/** The island's box for this preset in portrait, or undefined when there is none to avoid (landscape is not probed). */
+/**
+ * The island's box for this preset in portrait, or undefined when there is none to avoid (landscape is not probed).
+ * `pageTop` is where the page's top edge sits on the screen: 0 when it runs under the status bar, the status bar's
+ * height when an opaque bar sits above it. The box is returned in the page's own coordinates, which is what
+ * getBoundingClientRect() reports; a page that starts below the bar can never reach the island.
+ */
 export function islandBox(
   preset: { readonly width: number; readonly island?: { readonly width: number; readonly height: number; readonly top: number } },
-  orientation: string
+  orientation: string,
+  pageTop = 0
 ): IslandBox | undefined {
   if (!preset.island || orientation !== 'portrait') return undefined;
   const left = (preset.width - preset.island.width) / 2;
-  return {left, top: preset.island.top, right: left + preset.island.width, bottom: preset.island.top + preset.island.height};
+  return {left, top: preset.island.top - pageTop, right: left + preset.island.width, bottom: preset.island.top + preset.island.height - pageTop};
 }

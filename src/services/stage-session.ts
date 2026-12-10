@@ -14,7 +14,7 @@ import { deadline, JourneyInteraction, limitJourneySession } from './journey-pag
 import { installNavigationGuards, isGuestOfShell, isTrustedShellSender } from './security';
 import { startGuestMirror, stopGuestMirror, clampMirrorFps } from './guest-mirror';
 import { projectGuestPoint } from '../utils/guest-point.util';
-import { computeViewportMetrics, resolvePageSafeArea } from '../utils/viewport-math.util';
+import { computeViewportMetrics, resolvePageSafeArea, resolveSafeAreaInsets } from '../utils/viewport-math.util';
 import { islandBox, layoutChecks, layoutProbeExpression, type LayoutReading } from './layout-probe';
 import type { PwaCheck } from '../types/pwa.types';
 
@@ -206,7 +206,8 @@ export class StageSession {
     await delay(1500,undefined,{signal:this.signal});
     const area=resolvePageSafeArea(this.preset,this.state.orientation,BrowserShellMode.PWA_STANDALONE,this.state.pwaStatusBarStyle);
     const insets={top:area.top,bottom:area.bottom};
-    const island=islandBox(this.preset,this.state.orientation);
+    // An opaque status bar puts the page's top edge below the island; the probe reads page coordinates.
+    const island=islandBox(this.preset,this.state.orientation,resolveSafeAreaInsets(this.preset,this.state.orientation).top-area.top);
     const result=await deadline(this.guest!.debugger.sendCommand('Runtime.evaluate',{
       expression:layoutProbeExpression(insets,island),returnByValue:true
     }),8000);
