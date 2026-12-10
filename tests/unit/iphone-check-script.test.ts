@@ -28,6 +28,7 @@ function run(args: string[], env: Record<string, string> = {}, cwd = caller, ent
 }
 
 beforeAll(() => {
+  if (process.platform === 'win32') return;
   work = mkdtempSync(join(tmpdir(), 'iphone-check-'));
   stage = join(work, 'pwa-stage');
   caller = join(work, 'other-project');
@@ -51,12 +52,13 @@ exit "\${STUB_EXIT:-0}"
   chmodSync(join(bin, 'npm'), 0o755);
 });
 
-afterAll(() => rmSync(work, { recursive: true, force: true }));
+afterAll(() => { if (work) rmSync(work, { recursive: true, force: true }); });
 
 const lastLine = (out: string): string => out.trim().split('\n').pop() ?? '';
 const calls = (): string[] => readFileSync(argsLog, 'utf8').trim().split('\n');
 
-describe('scripts/iphone-check.sh', () => {
+// bash only (macOS, Linux); documented in docs/AGENT-USE.md. Git Bash on Windows reports paths in another form.
+describe.skipIf(process.platform === 'win32')('scripts/iphone-check.sh', () => {
   it('tells an agent the usage when given nothing', () => {
     const r = run([], { PWA_STAGE_DIR: stage });
     expect(r.status).toBe(2);
