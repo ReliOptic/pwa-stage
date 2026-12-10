@@ -55,6 +55,10 @@ export function getHostnameForDisplay(rawUrl: string): string {
   }
 }
 
+// Glyph sizes measured from a real iPhone 17 Pro screenshot (docs/FIDELITY.md, status bar row): bars 19.3x13pt,
+// battery 24.5x13pt plus nub, time 17pt semibold, 7pt between glyphs.
+const STATUS_GAP_PT = 7;
+
 function StatusRightCluster(props: { readonly darkMode: boolean }): React.ReactElement {
   const cellularSrc = props.darkMode
     ? IOS27_STATUS_ICONS.cellularLight
@@ -67,10 +71,10 @@ function StatusRightCluster(props: { readonly darkMode: boolean }): React.ReactE
     : IOS27_STATUS_ICONS.batteryDark;
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-      <img src={cellularSrc} alt="Cellular" style={{ width: '17px', height: '11px' }} />
-      <img src={wifiSrc} alt="Wi-Fi" style={{ width: '15px', height: '11px' }} />
-      <img src={batterySrc} alt="Battery" style={{ width: '24px', height: '11.5px' }} />
+    <div style={{ display: 'flex', alignItems: 'center', gap: `${STATUS_GAP_PT}px` }}>
+      <img src={cellularSrc} alt="Cellular" style={{ width: '19.5px', height: '13px' }} />
+      <img src={wifiSrc} alt="Wi-Fi" style={{ width: '17px', height: '13px' }} />
+      <img src={batterySrc} alt="Battery" style={{ width: '26px', height: '13.5px' }} />
     </div>
   );
 }
