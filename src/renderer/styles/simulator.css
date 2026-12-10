@@ -1327,8 +1327,10 @@ html, body, #root {
   transition: background-color .1s linear;
 }
 .ios-top-edge-fade {
-  position: absolute; left: 0; height: 56px; z-index: 33; pointer-events: none;
-  background: linear-gradient(to bottom, var(--edge-fill), rgba(255, 255, 255, 0));
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent); mask-image: linear-gradient(to bottom, #000 20%, transparent);
+  /* Calibrated on a real iPhone 17 screenshot (2.29 px/pt): the tint melts into the page over ~15-20pt and
+     page text stays only mildly blurred (edge spread 1-2.5pt) down to ~100pt from the top, i.e. ~38pt below the status area. */
+  position: absolute; left: 0; height: 38px; z-index: 33; pointer-events: none;
+  background: linear-gradient(to bottom, var(--edge-fill), rgba(255, 255, 255, 0) 55%);
+  backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent);
 }

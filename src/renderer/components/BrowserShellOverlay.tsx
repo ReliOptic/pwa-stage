@@ -356,7 +356,7 @@ export function BrowserShellBarOverlay(props: BrowserShellBarOverlayProps): Reac
       {isSafari && props.softEdge && (
         <div
           className="ios-top-edge-fade"
-          style={{ top: `${props.topBarHeight}px`, right: `${trailing}px`, '--edge-fill': withAlpha(props.tintColor ?? null, 0.85) } as React.CSSProperties}
+          style={{ top: `${props.topBarHeight}px`, right: `${trailing}px`, '--edge-fill': withAlpha(props.tintColor ?? null, 0.9) } as React.CSSProperties}
           aria-hidden="true"
         />
       )}

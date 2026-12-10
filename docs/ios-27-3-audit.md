@@ -65,6 +65,10 @@ point 4px down (≥ 90% of the viewport wide, > 10px tall, ≤ 1.05× viewport t
 page background fills; with no container the system soft scroll pocket (blur) stays. `theme-color` is not read
 (Bug 301756), so the Safari shell no longer uses it; Home Screen apps and Chrome still do. Colour changes cross-fade in
 0.1s and are re-sampled after scroll/DOM/style changes.
-Approximated: blur radius, fog height (56pt) and fade — closed UIKit, no source. Not implemented: the pixel-strip
+Calibrated against a real iPhone 17 screenshot supplied by the owner (920px wide = 2.29 px/pt, not committed):
+tinted zone to ~62pt (equals the top safe area), tint melts into the page over ~15–20pt, page text keeps a mild blur
+(edge spread 3–6px ≈ 1–2.5pt versus 1–2px sharp) until ~100pt from the top. The simulator uses a 38pt fog below the
+status area with a 2.5px blur. Single device, single page: treat as an estimate; blur radius/material remain closed UIKit.
+ Not implemented: the pixel-strip
 sampler for containers without `background-color`, the "spans with adjacent content" rule, status-bar foreground
 choice beyond the existing luminance rule. Guarded by `tests/unit/top-edge-tint.test.ts` and `tests/electron/top-edge.cjs`.
