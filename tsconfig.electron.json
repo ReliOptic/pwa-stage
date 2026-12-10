@@ -15,6 +15,8 @@
   "include": [
     "src/index.ts",
     "src/check-pwa.ts",
+    "src/shot.ts",
+    "src/cli/**/*",
     "src/preload.ts",
     "src/stage-preload.ts",
     "src/config/**/*",

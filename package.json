@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "test": "vitest run",
     "pwa:check": "node scripts/check-pwa.cjs",
+    "shot": "node scripts/shot.cjs",
     "test:watch": "vitest",
     "test:electron": "node tests/electron/run.cjs",
     "test:visual": "cross-env SIMULATOR_VISUAL_ONLY=1 node tests/electron/run.cjs",
