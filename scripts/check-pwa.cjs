@@ -8,8 +8,10 @@ const path = require('node:path');
 
 const usage = `npm run pwa:check -- <preview-url> [options]
 
-  --device <id>       Device preset (default: iphone-17-pro)
-  --browser <name>    safari, chrome, or both (default: both)
+  --device <ids>      Device preset, a comma-separated list, or all = one phone per screen class
+                      (default: iphone-17-pro)
+  --browser <name>    safari, chrome, or both (default: both; safari when several devices)
+  --appearance <m>    light or dark (default: light)
   --language <tag>    Website language, e.g. ar-EG
   --timezone <zone>   IANA time zone, e.g. Africa/Cairo
   --out <directory>   Parent for per-run HTML and JSON (default: pwa-stage-reports)
@@ -27,7 +29,7 @@ const NOISE = [
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true, options: {
-      device:{type:'string',default:'iphone-17-pro'}, browser:{type:'string',default:'both'},
+      device:{type:'string',default:'iphone-17-pro'}, browser:{type:'string',default:''}, appearance:{type:'string',default:'light'},
       language:{type:'string',default:''}, timezone:{type:'string',default:''},
       out:{type:'string',default:'pwa-stage-reports'}, 'list-devices':{type:'boolean'}, verbose:{type:'boolean'}, help:{type:'boolean',short:'h'}
     }
@@ -42,14 +44,18 @@ async function main() {
     return 0;
   }
   if (positionals.length !== 1) throw Error(usage);
-  if (!['safari','chrome','both'].includes(values.browser)) throw Error('Choose safari, chrome, or both for --browser.');
+  const { parseDeviceList } = require('../dist-electron/services/device-sweep');
+  const devices = parseDeviceList(values.device);
+  const choice = values.browser || (devices.length > 1 ? 'safari' : 'both');
+  if (!['safari','chrome','both'].includes(choice)) throw Error('Choose safari, chrome, or both for --browser.');
+  if (!['light','dark'].includes(values.appearance)) throw Error('Choose light or dark for --appearance.');
   if (!values.out.trim()) throw Error('Choose a directory for --out.');
   const binary = require('electron');
   const { stageRequest } = require('../dist-electron/services/journey-planner');
   const { regionLanguage, regionTimeZone } = require('../dist-electron/utils/region.util');
   const request = stageRequest({
-    addresses: positionals, devices: [values.device],
-    browsers: values.browser === 'both' ? ['ios-safari','ios-chrome'] : ['ios-'+values.browser]
+    addresses: positionals, devices,
+    browsers: choice === 'both' ? ['ios-safari','ios-chrome'] : ['ios-'+choice]
   });
   const language = regionLanguage(values.language), timeZone = regionTimeZone(values.timezone);
   if (language === null || timeZone === null) throw Error('Use a supported BCP 47 language and IANA time zone.');
@@ -71,7 +77,7 @@ async function main() {
   const profile = mkdtempSync(path.join(os.tmpdir(),'pwa-stage-check-'));
   try {
     const child = spawn(binary,[...switches,entry],{stdio:['inherit','pipe','pipe'],env:{
-      ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile})
+      ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile,dark:values.appearance==='dark'})
     }});
     // Chromium's GPU/D-Bus errors and Stage's info log lines outnumber the result several times over in a
     // headless container. Hide them unless asked; keep them so a runner error can still show what happened.

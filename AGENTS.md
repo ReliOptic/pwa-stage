@@ -9,6 +9,12 @@ status, references) before changing anything.
 ## Commands
 - `npm run typecheck` · `npm test` (vitest) · `npm run build` — all must pass before handing work back.
 
+## Verifying someone's PWA (agents)
+- Check a build yourself and hand the owner evidence, not a request to look on a phone:
+  `npm run pwa:check --silent -- <url> --device all` (add `--appearance dark`), then open the printed `screens/*.png`
+  and read the `fail` and `warn` lines. Exit 1 means a check failed. Report which screen classes you saw, as "simulated iPhone classes".
+- Ask the owner to look only for what this cannot show: real Safari/WebKit paint, touch feel, push, camera.
+
 ## Running the real app headless (needed for any visual check)
 - `npm run build`, then drive Electron with Playwright's `_electron`:
   `NODE_PATH=$(npm root -g)`, executable `node_modules/electron/dist/electron`,

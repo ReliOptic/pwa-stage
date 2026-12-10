@@ -42,6 +42,27 @@ npm --prefix ../pwa-stage run pwa:check -- :5173 --browser safari --language ko-
 
 Each invocation prints one PASS or FAIL line per browser, any warnings under it (such as a missing service worker), and paths to `report.html` and `report.json` in a unique run directory. Chromium and Stage log lines are hidden unless the run errors; add `--verbose` to see them. A runner that is root, as in most cloud containers, starts Chromium without its sandbox and says so. The HTML includes the actual device captures and individual findings. CI or a coding agent can read the `passed` flag, the launch path and the failed checks in the JSON. Exit code **0** means every chosen browser read a manifest, reopened the app in standalone mode, and reported no failing PWA checks. A missing manifest, blocked launch or failing check returns **1** and saves the evidence. Input or runner errors return **2**. Warnings are advisory. Run `npm run pwa:check -- --help` for device, browser and region options.
 
+### Check every iPhone class in one run
+
+Sessions and CI can verify a deployed or local build on every iPhone screen class without asking anyone to hold a phone.
+
+```sh
+npm run pwa:check --silent -- https://staging.example.com --device all --appearance dark
+```
+
+`--device all` runs one phone for each distinct screen class (viewport, safe areas, chassis, pixel ratio) in Safari. That is 11 phones in about two minutes. Foldables are named explicitly. `--device iphone-se-3,iphone-17-pro` runs a list. `--appearance dark` emulates dark mode.
+
+Each visit installs the page, reopens it from Home in standalone mode and saves that screen as `screens/<device>-<browser>.png` beside `report.json`. The command prints the paths: open them. Beyond the installability checks, each reopened app is measured without changing the page:
+
+| Check | Level | Meaning |
+| --- | --- | --- |
+| Page scrolls sideways | fail | Content is wider than the device's viewport; lists the widest elements. |
+| Fixed controls under the system UI | warn | A fixed or sticky control sits inside the device's top or bottom safe area. |
+| Console errors | warn | Up to five `console.error` messages, including Content Security Policy violations. |
+| Failed requests | warn | Up to five sub-resources that answered HTTP 400 or above. |
+
+This is Chromium emulating iPhone viewports, safe areas, user agent and standalone mode. It is not WebKit: it replaces switching phones to look for layout problems, and it does not prove that Safari paints every pixel the same.
+
 ## Test a local or multilingual PWA
 
 Open Safari or Chrome from Home and enter your site. The device address field, toolbar, Agent visits and install checks accept the same address forms, including `:5173/서울`, `[::1]:3000` and internationalized domains. Localhost development addresses use HTTP by default. Public domains use HTTPS. An explicit HTTP or HTTPS scheme takes precedence.

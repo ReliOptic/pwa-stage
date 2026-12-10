@@ -13,6 +13,7 @@ interface CheckOptions {
   timeZone: string;
   output: string;
   profile: string;
+  dark?: boolean;
 }
 
 function checkFailure(visit: JourneyVisit): string | null {
@@ -22,17 +23,33 @@ function checkFailure(visit: JourneyVisit): string | null {
   return failures.length ? failures.map(check => check.title + ' · ' + check.detail).join('\n') : null;
 }
 
-async function save(output: string, report: JourneyReport, images: Map<number,string>, passed: boolean) {
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+async function save(output: string, report: JourneyReport, images: Map<number,string>, stills: Map<number,Buffer>, passed: boolean) {
   const directory = path.join(output,report.id);
   const temporary = await mkdtemp(path.join(output,'.pending-'));
   try {
     const html = reportHtml(report,images,new Map());
-    const visits = report.visits.map(visit => ({...visit, passed:checkFailure(visit) === null}));
+    // The installed app on each device as a PNG an agent can open, next to the report.
+    await mkdir(path.join(temporary,'screens'));
+    const used = new Set<string>();
+    const visits = await Promise.all(report.visits.map(async visit => {
+      const frame = visit.frames.find(f => stills.has(f.id));
+      let screenshot: string | undefined;
+      if (frame) {
+        let name = slug(visit.persona) || 'visit', n = 1;
+        while (used.has(name)) name = slug(visit.persona) + '-' + ++n;
+        used.add(name);
+        screenshot = 'screens/' + name + '.png';
+        await writeFile(path.join(temporary,screenshot),stills.get(frame.id)!);
+      }
+      return {...visit, passed:checkFailure(visit) === null, screenshot};
+    }));
     const json = JSON.stringify({schemaVersion:1, engine:'Chromium ' + process.versions.chrome, passed, ...report, visits},null,2) + '\n';
     await writeFile(path.join(temporary,'report.html'),html);
     await writeFile(path.join(temporary,'report.json'),json);
     await rename(temporary,directory);
-    return directory;
+    return {directory, screens: visits.map(v => v.screenshot && path.join(directory,v.screenshot))};
   } finally {
     await rm(temporary,{force:true,recursive:true});
   }
@@ -56,24 +73,32 @@ async function main(): Promise<number> {
   if (display.width <= 1 || display.height <= 1) throw Error('Electron could not create a display for device captures.');
   // Each run opens the supplied URL, even when a dev server uses the desktop start page's address.
   const env = {...config.value, quickBookmarks:[]};
-  const state = {...createDefaultSimulatorState(env), previewLanguage:options.language, previewTimeZone:options.timeZone};
+  const state = {...createDefaultSimulatorState(env), previewLanguage:options.language, previewTimeZone:options.timeZone, darkMode:options.dark === true};
   const report = createInstallReport(options.request,state);
   console.log('Checking ' + report.origin + ' · ' + report.device);
   const images = new Map<number,string>();
-  await runInstallChecks(options.request,report,state,env,images,controller.signal);
+  const stills = new Map<number,Buffer>();
+  await runInstallChecks(options.request,report,state,env,images,controller.signal,undefined,stills);
   let failures = 0;
+  const warnings = new Map<string,{detail:string; visits:string[]}>();
   for (const visit of report.visits) {
     const failure = checkFailure(visit);
     if (failure !== null) failures++;
     console.log((failure === null ? 'PASS ' : 'FAIL ') + visit.persona + ' · ' + (failure ?? visit.installation?.path));
-    // Warnings do not fail the run, but a terminal reader should not have to open the JSON to see them.
     for (const check of visit.installation?.checks ?? []) {
-      if (check.level === 'warn') console.log('  warn ' + check.title + ' · ' + check.detail);
+      if (check.level === 'warn') (warnings.get(check.title) ?? warnings.set(check.title,{detail:check.detail,visits:[]}).get(check.title)!).visits.push(visit.persona);
     }
+  }
+  // Warnings do not fail the run, but a terminal reader should not have to open the JSON to see them.
+  // A warning shared by every visit is printed once.
+  for (const [title,{detail,visits}] of warnings) {
+    const where = visits.length === report.visits.length ? 'all ' + visits.length : visits.length + ' of ' + report.visits.length + ': ' + visits.join(', ');
+    console.log('warn ' + title + ' · ' + detail + ' [' + where + ']');
   }
   report.status = 'completed';
   report.message = (report.iterations - failures) + ' of ' + report.iterations + ' PWA checks passed';
-  const directory = await save(options.output,report,images,failures===0);
+  const {directory, screens} = await save(options.output,report,images,stills,failures===0);
+  for (const file of screens) if (file) console.log('screen ' + file);
   console.log(path.join(directory,'report.html'));
   console.log(path.join(directory,'report.json'));
   return failures === 0 ? 0 : 1;
