@@ -12,6 +12,8 @@ const usage = `npm run pwa:webkit -- <url> [options]
   --device <ids>      Device preset, a comma-separated list, or all = one phone per screen class
                       (default: all)
   --appearance <m>    light or dark (default: light)
+  --orientation <o>   portrait (the preset's own size, default) or landscape (turned: the iPhone Duo inner display
+                      stood upright is 669x951)
   --language <tag>    Website language, e.g. ko-KR
   --timezone <zone>   IANA time zone, e.g. Asia/Seoul
   --out <directory>   Parent for the per-run report and screens (default: pwa-stage-reports)
@@ -34,12 +36,13 @@ async function launch(webkit) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true, options: {
-      device: {type: 'string', default: 'all'}, appearance: {type: 'string', default: 'light'},
+      device: {type: 'string', default: 'all'}, appearance: {type: 'string', default: 'light'}, orientation: {type: 'string', default: 'portrait'},
       language: {type: 'string', default: ''}, timezone: {type: 'string', default: ''},
       out: {type: 'string', default: 'pwa-stage-reports'}, help: {type: 'boolean', short: 'h'}
     }
   });
   if (values.help) { console.log(usage); return 0; }
+  if (!['portrait', 'landscape'].includes(values.orientation)) throw Error('Choose portrait or landscape for --orientation.');
   const root = path.resolve(__dirname, '..');
   if (!existsSync(path.join(root, 'dist-electron/services/layout-probe.js'))) throw Error('Build PWA Stage first with npm run build.');
   if (positionals.length !== 1) throw Error(usage);
@@ -65,8 +68,9 @@ async function main() {
     for (const preset of devices) {
       const visit = {persona: preset.name + ' · WebKit', source: url.origin + url.pathname, checks: [], passed: true, note: ''};
       visits.push(visit);
+      const size = values.orientation === 'landscape' ? {width: preset.height, height: preset.width} : {width: preset.width, height: preset.height};
       const context = await browser.newContext({
-        viewport: {width: preset.width, height: preset.height}, screen: {width: preset.width, height: preset.height},
+        viewport: size, screen: size,
         deviceScaleFactor: preset.deviceScaleFactor, isMobile: true, hasTouch: true, userAgent: agent,
         colorScheme: values.appearance, ...(values.language && {locale: values.language}), ...(values.timezone && {timezoneId: values.timezone})
       });

@@ -52,7 +52,7 @@ Sessions and CI can verify a deployed or local build on every iPhone screen clas
 npm run pwa:check --silent -- https://staging.example.com --device all --appearance dark
 ```
 
-`--device all` runs one phone for each distinct screen class (viewport, safe areas, chassis, pixel ratio) in Safari. That is 11 phones in about two minutes. Foldables are named explicitly. `--device iphone-se-3,iphone-17-pro` runs a list. `--appearance dark` emulates dark mode.
+`--device all` runs one phone for each distinct screen class (viewport, safe areas, chassis, pixel ratio) in Safari. That is 11 phones in about two minutes. Foldables are named explicitly. `--orientation landscape` turns the preset: `--device iphone-duo-unfolded --orientation landscape` is the Duo inner display stood upright (669×951), the way many people hold it. `--device iphone-se-3,iphone-17-pro` runs a list. `--appearance dark` emulates dark mode.
 
 Each visit installs the page, reopens it from Home in standalone mode and saves that screen as `screens/<device>-<browser>.png` beside `report.json`. The command prints the paths: open them. Beyond the installability checks, each reopened app is measured without changing the page:
 

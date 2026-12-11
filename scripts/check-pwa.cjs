@@ -12,6 +12,8 @@ const usage = `npm run pwa:check -- <preview-url> [options]
                       (default: iphone-17-pro)
   --browser <name>    safari, chrome, or both (default: both; safari when several devices)
   --appearance <m>    light or dark (default: light)
+  --orientation <o>   portrait (the preset's own size, default) or landscape (the preset turned: the iPhone Duo inner
+                      display, 951x669, stood upright is 669x951)
   --language <tag>    Website language, e.g. ar-EG
   --timezone <zone>   IANA time zone, e.g. Africa/Cairo
   --out <directory>   Parent for per-run HTML and JSON (default: pwa-stage-reports)
@@ -32,7 +34,7 @@ const NOISE = [
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true, options: {
-      device:{type:'string',default:'iphone-17-pro'}, browser:{type:'string',default:''}, appearance:{type:'string',default:'light'},
+      device:{type:'string',default:'iphone-17-pro'}, browser:{type:'string',default:''}, appearance:{type:'string',default:'light'}, orientation:{type:'string',default:'portrait'},
       language:{type:'string',default:''}, timezone:{type:'string',default:''},
       out:{type:'string',default:'pwa-stage-reports'}, 'list-devices':{type:'boolean'}, verbose:{type:'boolean'}, help:{type:'boolean',short:'h'}
     }
@@ -52,6 +54,7 @@ async function main() {
   const choice = values.browser || (devices.length > 1 ? 'safari' : 'both');
   if (!['safari','chrome','both'].includes(choice)) throw Error('Choose safari, chrome, or both for --browser.');
   if (!['light','dark'].includes(values.appearance)) throw Error('Choose light or dark for --appearance.');
+  if (!['portrait','landscape'].includes(values.orientation)) throw Error('Choose portrait or landscape for --orientation.');
   if (!values.out.trim()) throw Error('Choose a directory for --out.');
   const binary = require('electron');
   const { stageRequest } = require('../dist-electron/services/journey-planner');
@@ -80,7 +83,7 @@ async function main() {
   const profile = mkdtempSync(path.join(os.tmpdir(),'pwa-stage-check-'));
   const launch = async extra => {
     const child = spawn(binary,[...extra,...switches,entry],{stdio:['inherit','pipe','pipe'],env:{
-      ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile,dark:values.appearance==='dark'})
+      ...process.env, PWA_STAGE_CHECK:JSON.stringify({request,language,timeZone,output,profile,dark:values.appearance==='dark',orientation:values.orientation})
     }});
     // Chromium's GPU/D-Bus errors and Stage's info log lines outnumber the result several times over in a
     // headless container. Hide them unless asked; keep them so a runner error can still show what happened.

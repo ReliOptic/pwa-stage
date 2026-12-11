@@ -5,6 +5,7 @@ import { loadSimulatorEnvConfig } from './config/env.config';
 import { createInstallReport, runInstallChecks } from './services/install-check';
 import { reportHtml } from './services/journey-report';
 import { createDefaultSimulatorState } from './services/storage';
+import { Orientation } from './types/device.types';
 import type { JourneyReport, JourneyVisit, StageCheckRequest } from './types/journey.types';
 
 interface CheckOptions {
@@ -14,6 +15,7 @@ interface CheckOptions {
   output: string;
   profile: string;
   dark?: boolean;
+  orientation?: Orientation;
 }
 
 function checkFailure(visit: JourneyVisit): string | null {
@@ -73,7 +75,7 @@ async function main(): Promise<number> {
   if (display.width <= 1 || display.height <= 1) throw Error('Electron could not create a display for device captures.');
   // Each run opens the supplied URL, even when a dev server uses the desktop start page's address.
   const env = {...config.value, quickBookmarks:[]};
-  const state = {...createDefaultSimulatorState(env), previewLanguage:options.language, previewTimeZone:options.timeZone, darkMode:options.dark === true};
+  const state = {...createDefaultSimulatorState(env), previewLanguage:options.language, previewTimeZone:options.timeZone, darkMode:options.dark === true, orientation:options.orientation === Orientation.LANDSCAPE ? Orientation.LANDSCAPE : Orientation.PORTRAIT};
   const report = createInstallReport(options.request,state);
   console.log('Checking ' + report.origin + ' · ' + report.device);
   const images = new Map<number,string>();
