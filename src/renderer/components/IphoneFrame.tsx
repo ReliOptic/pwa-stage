@@ -205,7 +205,8 @@ export function IphoneFrame(props: IphoneFrameProps): React.ReactElement {
   }, [hinge.foldAngle, hinge.posture, focusHandoff, isDuoFamily, syncDeviceForAngle]);
 
   // Toolbar "Rotate" on the unfolded Duo picks the matching posture.
-  const lastOrientationRef = useRef(state.orientation);
+  // Starts at PORTRAIT, so a Duo that opens already turned (a saved state, or the check's --orientation landscape) stands up too.
+  const lastOrientationRef = useRef(Orientation.PORTRAIT);
   useEffect((): void => {
     if (lastOrientationRef.current === state.orientation) {
       return;
