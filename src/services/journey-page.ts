@@ -1,6 +1,7 @@
 import { BrowserWindow, session, type WebContents, type Session } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { deadline } from './wait-until';
 import { applyEmulationToTarget, buildEmulationProfile } from './emulation';
 import type { EmulationProfileInput } from '../types/emulation.types';
 import type { PageChoices } from './journey-planner';
@@ -166,15 +167,6 @@ function interact(origin: string, action: PageOperation, index: number) {
       Array.from(document.querySelectorAll<HTMLElement>('[aria-busy="true"],progress:not([value])')).some(el=>tapPoint(el) !== null),
     title:document.title.slice(0,150), text:snippets.join(' ').slice(0,950), controls:controls.map(ref=>ref.name)};
 }
-
-export async function deadline<T>(work: Promise<T>, ms: number): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      return await Promise.race([work,new Promise<never>((_,reject)=>{
-        timer=setTimeout(()=>reject(Error('The test page did not respond in time.')),ms);
-      })]);
-    } finally { clearTimeout(timer); }
-  }
 
 export function limitJourneySession(partition:Session,origin:string,onBlocked:()=>void) {
   partition.webRequest.onBeforeRequest((request,reply)=>{
