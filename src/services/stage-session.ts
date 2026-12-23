@@ -10,7 +10,8 @@ import type { PageInspectionReport } from '../types/ipc-coordinator.types';
 import { stageProfile } from './stage-profile';
 import { applyEmulationToTarget, readGuestViewportSize, resizeGuestViewport } from './emulation';
 import { inspectGuestPage } from './inspect-guest';
-import { deadline, JourneyInteraction, limitJourneySession } from './journey-page';
+import { JourneyInteraction, limitJourneySession } from './journey-page';
+import { deadline, waitUntil } from './wait-until';
 import { installNavigationGuards, isGuestOfShell, isTrustedShellSender } from './security';
 import { startGuestMirror, stopGuestMirror, clampMirrorFps } from './guest-mirror';
 import { projectGuestPoint } from '../utils/guest-point.util';
@@ -129,16 +130,8 @@ export class StageSession {
   }
 
   private profile(){return stageProfile(this.preset,this.state,this.env);}
-  private async until<T>(read:()=>Promise<T>|T,label:string,timeout=22000):Promise<NonNullable<T>> {
-    const end=Date.now()+timeout;
-    while(Date.now()<end){
-      this.signal.throwIfAborted();
-      if(this.failure) throw Error(this.failure);
-      const value=await deadline(Promise.resolve(read()),8000);
-      if(value)return value as NonNullable<T>;
-      await delay(100,undefined,{signal:this.signal});
-    }
-    throw Error('Timed out waiting for '+label+'.');
+  private until<T>(read:()=>Promise<T>|T,label:string,timeout?:number) {
+    return waitUntil(read,label,{signal:this.signal,failure:()=>this.failure,timeout});
   }
   private ui(code:string){return this.win.webContents.executeJavaScript(code);}
   private async click(selector:string) {
@@ -191,9 +184,9 @@ export class StageSession {
          this.state.shellMode!==BrowserShellMode.PWA_STANDALONE ||
          this.httpStatus<200 || this.httpStatus>=400 || URL.parse(guest.getURL())?.origin!==this.origin) return false;
       if(!await this.ui('!!document.querySelector(".app-surface-app") && !document.querySelector(".ios-address-form")'))return false;
-      const result=await deadline(guest.debugger.sendCommand('Runtime.evaluate',{
+      const result=await guest.debugger.sendCommand('Runtime.evaluate',{
         expression:'navigator.standalone === true && matchMedia("(display-mode: standalone)").matches',returnByValue:true
-      }),5000);
+      });
       return result.result?.value===true;
     },'the installed app to reopen in standalone mode',60000);
     const checks=[...page.checks,...await this.layout()];
@@ -210,7 +203,7 @@ export class StageSession {
     const island=islandBox(this.preset,this.state.orientation,resolveSafeAreaInsets(this.preset,this.state.orientation).top-area.top);
     const result=await deadline(this.guest!.debugger.sendCommand('Runtime.evaluate',{
       expression:layoutProbeExpression(insets,island),returnByValue:true
-    }),8000);
+    }),22000);
     const reading=result.result?.value as LayoutReading|undefined;
     if(!reading) return [];
     return layoutChecks(reading,{consoleErrors:this.consoleErrors,failedRequests:this.failedRequests},insets,island);
