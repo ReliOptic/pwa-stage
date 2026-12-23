@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { waitUntil } from '../../src/services/wait-until';
+import { STEP_FOR, waitUntil } from '../../src/services/wait-until';
 
 /** A page's main thread held for a while: what was asked of it is answered only after. */
 const heldFor = (ms:number,value:unknown=true) => () => new Promise(resolve=>setTimeout(()=>resolve(value),ms));
@@ -13,6 +14,18 @@ describe('waiting for a page', () => {
     const done=waitUntil(heldFor(12000,'here'),'the installed icon',{signal,failure:()=>''});
     await vi.advanceTimersByTimeAsync(12000);
     await expect(done).resolves.toBe('here');
+  });
+
+  it('gives every step a minute: a heavy 3D page in software answers late, and is not broken', async () => {
+    const done=waitUntil(heldFor(45000,'here'),'website details',{signal,failure:()=>''});
+    await vi.advanceTimersByTimeAsync(45000);
+    await expect(done).resolves.toBe('here');
+    expect(STEP_FOR).toBe(60000);
+  });
+
+  it('gives the reading of the layout the same minute', () => {
+    const session=readFileSync(new URL('../../src/services/stage-session.ts',import.meta.url),'utf8');
+    expect(session).toMatch(/layoutProbeExpression\(insets,island\),returnByValue:true\s*\}\),STEP_FOR\)/);
   });
 
   it('still fails a page that never answers, once its whole time is spent', async () => {
