@@ -11,7 +11,7 @@ import { stageProfile } from './stage-profile';
 import { applyEmulationToTarget, readGuestViewportSize, resizeGuestViewport } from './emulation';
 import { inspectGuestPage } from './inspect-guest';
 import { JourneyInteraction, limitJourneySession } from './journey-page';
-import { deadline, waitUntil } from './wait-until';
+import { deadline, STEP_FOR, waitUntil } from './wait-until';
 import { installNavigationGuards, isGuestOfShell, isTrustedShellSender } from './security';
 import { startGuestMirror, stopGuestMirror, clampMirrorFps } from './guest-mirror';
 import { projectGuestPoint } from '../utils/guest-point.util';
@@ -130,8 +130,8 @@ export class StageSession {
   }
 
   private profile(){return stageProfile(this.preset,this.state,this.env);}
-  private until<T>(read:()=>Promise<T>|T,label:string,timeout?:number) {
-    return waitUntil(read,label,{signal:this.signal,failure:()=>this.failure,timeout});
+  private until<T>(read:()=>Promise<T>|T,label:string) {
+    return waitUntil(read,label,{signal:this.signal,failure:()=>this.failure});
   }
   private ui(code:string){return this.win.webContents.executeJavaScript(code);}
   private async click(selector:string) {
@@ -188,7 +188,7 @@ export class StageSession {
         expression:'navigator.standalone === true && matchMedia("(display-mode: standalone)").matches',returnByValue:true
       });
       return result.result?.value===true;
-    },'the installed app to reopen in standalone mode',60000);
+    },'the installed app to reopen in standalone mode');
     const checks=[...page.checks,...await this.layout()];
     await this.record(frame,'Reopen from Home Screen',name,true);
     const actual=new URL(this.guest!.getURL());
@@ -203,7 +203,7 @@ export class StageSession {
     const island=islandBox(this.preset,this.state.orientation,resolveSafeAreaInsets(this.preset,this.state.orientation).top-area.top);
     const result=await deadline(this.guest!.debugger.sendCommand('Runtime.evaluate',{
       expression:layoutProbeExpression(insets,island),returnByValue:true
-    }),22000);
+    }),STEP_FOR);
     const reading=result.result?.value as LayoutReading|undefined;
     if(!reading) return [];
     return layoutChecks(reading,{consoleErrors:this.consoleErrors,failedRequests:this.failedRequests},insets,island);
